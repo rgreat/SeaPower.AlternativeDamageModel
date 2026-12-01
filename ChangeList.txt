@@ -1,5 +1,7 @@
 Version 2.3.0
 - Collisions: a ship no longer "avoids" the helicopters of its own deck (option "Ignore own helicopters", [Collisions] OwnHelicopters, on in Advanced, off in Base Game). The game's collision-avoidance job compares a helicopter's home base with the helicopter itself, so a carrier swerved (rudder +-50 degrees, Avoiding collision) and listed to and fro at every take-off and landing; the helicopter's colliders also threw the hull about. Settings: the row of pages (General, Hull, ...) no longer scrolls away with the rows.
+- Contacts (game beta 261123 and later): the icon of a doomed enemy ship is greyed there too (the beta takes the icon colour from the side colour, not from the brush the mod changed).
+- Contacts: the place of the damage note under an icon is published for Alternative Game Interface (map labels keep off it).
 - Code cleanup: unused code removed, two small per-frame allocations removed (Update, enemy status).
 
 Version 2.2.0

@@ -17,6 +17,12 @@
 - 2026-11-18: 2.2.0 опубликована в Steam (журнал изменений от 18 нояб 5:38pm; коммит "Version 2.2.0").
 - 2026-11-22: версия 2.3.0 подготовлена (Ignore own helicopters в Collisions, закладки не уплывают, чистка кода). Не выложена, пока пользователь не скажет; не закоммичена.
 
+## Game builds: release 261116 and beta 261123 (checked 2026-11-24)
+- Transpilers: all 20 of ADM were run offline against the IL of both builds (harness `adm-transpiler-check.zip`: reads a game method's IL, calls the transpiler from the mod dll, counts patched places): same counts on release and beta (CheckForInstakill 30, OnHitUnit 1/3/1, ProcessCompartmentHit 1/1/4, others 1). `Blastzone` beta adds only `_damagedSystems` and `AddDestroyedPartDamage` (LandUnit); the mod does not touch `LandUnit`.
+- Beta only (done, not yet checked in game): the contact icon outline is no longer `UnitColorBrush` (it comes from `UnitPostureBrushConverter`: `UnitPalette` / `MapColorOverride`), so the grey "doomed" contact of `ContactIntel` greyed only the labels and the speed vector. Now `ContactIntel.PatchSideColor` (when `MapUnitViewModel` has `SideColorVersion`) patches the getters `MapColorOverride`, `MapColorNightOverride`, `HasMapColorOverride`: for a greyed contact they answer with its grey colour ("RRGGBB", set before the `UnitColorBrush` setter, which raises `SideColorVersion` and re-evaluates the icon binding). The release is untouched (its icon binds the brush). Check in game: grey icon of a sinking enemy on the beta, night map, colour back after `Ungrey`.
+- Occupied places for labels: `ContactIntel` publishes the rectangle of the damage note under a contact icon: AppDomain data `"rgreat.map.occupied.v1"` = `List<Func<object, float[]>>`; the function gets the unit's `MapUnitViewModel` and returns null or `left, top, right, bottom` in UI pixels from the icon centre, Y down (note: 13.75 below the anchor, content width/height + 1.5). Updated in `SetNote` (once a second per unit; removed when the note is hidden or the option is off). Read by AGI (`GlOccupied` in `MapLabelFilter.cs`). Check: enemy damage option on, a contact with damage, AGI `[Map] LabelPlace = Bottom` + `LabelOverlapFilter`: the label moves off the note.
+- Singletons: `Instance` returns null while quitting; the mod's uses all check for null. Sea Cat / Orel data: nothing in the mod depends on it.
+
 ## Индекс архива (строка в DEVNOTES-ARCHIVE.md — раздел; размер в символах)
 - 653 — Изменения настроек (944)
 - 662 — Вкладка Damage Control (Unit Status) — `src/DamageControlUi.cs` (10412)

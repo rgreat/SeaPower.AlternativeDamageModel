@@ -115,6 +115,7 @@ namespace AlternativeDamageModel
                 if (!_ok) { Trace("ContactIntel: members not found"); return false; }
 
                 Patch(harmony, asm);
+                PublishOccupied();
                 return true;
             }
             catch (Exception e) { Trace("ContactIntel.Init: " + e); _ok = false; return false; }
@@ -658,7 +659,7 @@ namespace AlternativeDamageModel
 
         // ------------------------------------------------------------ the map: a note under the icon, a grey icon
 
-        sealed class VmState { public float Next; public Info Info; public bool Greyed; }
+        sealed class VmState { public float Next; public Info Info; public bool Greyed; public string GreyHex; }
         static readonly ConditionalWeakTable<object, VmState> States = new ConditionalWeakTable<object, VmState>();
         static readonly ConditionalWeakTable<SolidColorBrush, SolidColorBrush> Greys = new ConditionalWeakTable<SolidColorBrush, SolidColorBrush>();
         static PropertyInfo _mBrush, _mLine4;
@@ -731,6 +732,8 @@ namespace AlternativeDamageModel
                     if (b != null && !GreyMade.TryGetValue(b, out already))   // not again and again: a set raises a property change
                     {
                         var g = Grey(b);
+                        var gc = g.Color;
+                        st.GreyHex = gc.R.ToString("X2") + gc.G.ToString("X2") + gc.B.ToString("X2");   // before the setter: it raises SideColorVersion and the icon is recomputed at once
                         _mBrush.GetSetMethod(true).Invoke(__instance, new object[] { g });
                     }
                 }
@@ -845,6 +848,7 @@ namespace AlternativeDamageModel
             if (!info.Any)
             {
                 if (note != null) note.Host.Visibility = Visibility.Collapsed;
+                ClearOcc(cv);
                 return;
             }
             if (tb == null)
@@ -883,6 +887,55 @@ namespace AlternativeDamageModel
                 p.Visibility = lv[k] > 0 ? Visibility.Visible : Visibility.Collapsed;
                 if (lv[k] > 0 && !ReferenceEquals(p.Fill, Levels[lv[k]])) p.Fill = Levels[lv[k]];
             }
+            SetOcc(cv, tb, lv, info.Guess);
+        }
+
+        // ------------------------------------------------------------ the place the note takes on the map (read by Alternative Game Interface: its labels keep off it)
+        // Contract shared by the mods: AppDomain data "rgreat.map.occupied.v1" = List<Func<object, float[]>>; the function gets the unit's MapUnitViewModel and returns null
+        // or 4 x k numbers left, top, right, bottom (UI pixels from the unit's anchor = the icon's centre, Y down). Called for every icon on every label pass: a dictionary lookup only.
+        // The reader on the AGI side is GlOccupied in MapLabelFilter.cs.
+        const string OccKey = "rgreat.map.occupied.v1";
+        static bool _occPublished;
+        static readonly ConditionalWeakTable<object, float[]> Occ = new ConditionalWeakTable<object, float[]>();
+
+        static void PublishOccupied()
+        {
+            if (_occPublished) return;
+            _occPublished = true;
+            try
+            {
+                var list = AppDomain.CurrentDomain.GetData(OccKey) as List<Func<object, float[]>>;
+                if (list == null) { list = new List<Func<object, float[]>>(); AppDomain.CurrentDomain.SetData(OccKey, list); }
+                list.Add(vm => { float[] r; return vm != null && IsEnabled() && Occ.TryGetValue(vm, out r) ? r : null; });
+            }
+            catch (Exception e) { Trace("ContactIntel.PublishOccupied: " + e.Message); }
+        }
+
+        static void ClearOcc(Canvas cv)
+        {
+            object vm = null;
+            try { vm = cv.DataContext; } catch { }
+            if (vm != null) Occ.Remove(vm);
+        }
+
+        /// <summary>The note stands centred under the icon: from 13.75 below the anchor, as wide and as high as its content (a guess until it has been laid out), 1.5 px to spare.</summary>
+        static void SetOcc(Canvas cv, StackPanel tb, int[] lv, bool guess)
+        {
+            object vm = null;
+            try { vm = cv.DataContext; } catch { }
+            if (vm == null) return;
+            float w = 0f, h = 0f;
+            try { w = tb.ActualWidth; h = tb.ActualHeight; } catch { }
+            if (w <= 0f && h <= 0f)
+            {
+                int n = 0;
+                for (int k = 0; k < 4; k++) if (lv[k] > 0) n++;
+                w = n * 13f + (guess ? 8f : 0f);
+                h = 17f;
+            }
+            float[] r;
+            if (!Occ.TryGetValue(vm, out r)) { r = new float[4]; Occ.Add(vm, r); }
+            r[0] = -w / 2f - 1.5f; r[1] = 13.75f - 1.5f; r[2] = w / 2f + 1.5f; r[3] = 13.75f + h + 1.5f;
         }
 
         public static void Patch(Harmony harmony, Assembly asm)
@@ -891,6 +944,42 @@ namespace AlternativeDamageModel
             var m = tVm == null ? null : tVm.GetMethod("Update", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic, null, Type.EmptyTypes, null);
             if (m == null) throw new InvalidOperationException("MapUnitViewModel.Update not found");
             harmony.Patch(m, postfix: new HarmonyMethod(typeof(ContactIntel).GetMethod(nameof(UpdatePostfix), BindingFlags.Static | BindingFlags.NonPublic)));
+            PatchSideColor(harmony, tVm);
+        }
+
+        // Beta 261123 and later: the outline of the icon is no longer the brush "UnitColorBrush" (the release binds it) but UnitPostureBrushConverter: the side colour of the
+        // contact (MapColorOverride / MapColorNightOverride, "RRGGBB") when HasMapColorOverride, otherwise the palette's. Re-evaluated when SideColorVersion changes (the setter of
+        // UnitColorBrush raises it). A greyed contact therefore answers with its grey colour. The release has no SideColorVersion: its icon follows the brush, nothing to do there.
+        static void PatchSideColor(Harmony harmony, Type tVm)
+        {
+            try
+            {
+                const BindingFlags all = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+                if (tVm.GetProperty("SideColorVersion", all) == null) { Trace("ContactIntel: icon follows UnitColorBrush (no SideColorVersion): nothing more to patch"); return; }
+                int n = 0;
+                foreach (var name in new[] { "MapColorOverride", "MapColorNightOverride", "HasMapColorOverride" })
+                {
+                    var g = tVm.GetProperty(name, all) == null ? null : tVm.GetProperty(name, all).GetGetMethod(true);
+                    var pf = typeof(ContactIntel).GetMethod(name == "HasMapColorOverride" ? nameof(HasColorPostfix) : nameof(ColorPostfix), BindingFlags.Static | BindingFlags.NonPublic);
+                    if (g == null || pf == null) { Trace("ContactIntel: " + name + " not found: the icon of a doomed contact stays coloured"); continue; }
+                    harmony.Patch(g, postfix: new HarmonyMethod(pf));
+                    n++;
+                }
+                Trace("ContactIntel: icon colour of a doomed contact: " + n + " getters patched");
+            }
+            catch (Exception e) { Trace("ContactIntel.PatchSideColor: " + e.Message); }
+        }
+
+        static void ColorPostfix(object __instance, ref string __result)
+        {
+            VmState st;
+            if (_on && States.TryGetValue(__instance, out st) && st.Greyed && st.GreyHex != null) __result = st.GreyHex;
+        }
+
+        static void HasColorPostfix(object __instance, ref bool __result)
+        {
+            VmState st;
+            if (_on && States.TryGetValue(__instance, out st) && st.Greyed && st.GreyHex != null) __result = true;
         }
     }
 }
