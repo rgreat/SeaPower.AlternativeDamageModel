@@ -733,3 +733,10 @@
 733|Un buque no hace caso de los helicópteros de su propia cubierta. La evitación de colisiones del juego debería omitirlos, pero un error en ella (la base de origen del helicóptero se compara con el propio helicóptero) hace que el buque «esquive» a sus helicópteros al despegar y aterrizar: el timón va a ±50°, el signo sigue al helicóptero y el buque escora de un lado a otro. Sí: el buque no esquiva a sus helicópteros y los colliders del helicóptero y del buque no se tocan (un helicóptero que roza el casco zarandea al buque).
 734|Ignorar helicópteros propios
 735|sin esquivar, sin contacto con el casco
+736|Depuración: cómo se halla el punto de cubierta de una sección en el colisionador del casco. Classic: el punto más exterior de la sección transversal y luego el más alto en una franja estrecha (3 % de la manga) a su lado: correcto con costados verticales o abiertos hacia fuera, pero en un casco con costados inclinados hacia dentro (tumblehome, p. ej. DDG-1000) los puntos quedan en la línea de flotación. Envelope: desde ese punto se sigue la pared exterior hacia arriba mientras continúe sin saltos (puede inclinarse hasta 35 grados hacia dentro), de modo que el punto cae en el borde de la cubierta; un escalón hacia dentro o un castillo elevado la terminan.
+737|Método de puntos de cubierta
+738|Classic
+739|Envelope
+740|Envelope: cascos tumblehome
+741|ámbar: parte inoperativa, rojo: todo, gris: desactivado
+742|Colorea los botones de armas del panel inferior de la unidad seleccionada según el estado de sus sistemas: todo funciona - color del juego, parte de ese tipo inoperativa - ámbar, todos inoperativos - rojo, ninguno inoperativo pero alguno desactivado por la misión o vacío - gris. La descripción emergente del arma colorea igual las líneas de sus sistemas: dañado o sensores perdidos - rojo, recarga o espera - ámbar, desactivado, vacío o sensores apagados - gris. Los colores son los de Alternative Weapons Control; si está instalado, las líneas muestran sus estados con sus palabras y colores, también listo (verde) y atacando (azul), y el blanco tras una flecha.

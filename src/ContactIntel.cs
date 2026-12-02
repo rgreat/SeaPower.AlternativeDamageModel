@@ -840,6 +840,8 @@ namespace AlternativeDamageModel
             return n;
         }
 
+        static bool _making;
+
         static void SetNote(Canvas cv, Info info)
         {
             Note note;
@@ -853,10 +855,13 @@ namespace AlternativeDamageModel
             }
             if (tb == null)
             {
-                tb = new StackPanel { Name = "AdmIntel", Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center, IsHitTestVisible = false };
+                tb = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center, IsHitTestVisible = false };
                 for (int k = 0; k < 4; k++) tb.Children.Add(NewIcon(k, k == 3 ? 17f : 15f, 0.75f));
                 tb.Children.Add(new TextBlock { Text = "?", FontSize = 11f, FontWeight = FontWeight.Bold, Margin = new Thickness(0f, -2f, 0f, 0f), Foreground = Levels[1] });
-                note = NewNote(cv, tb);
+                if (_making) return;   // adding the note's GizmoHost loads it at once: a call back here must not make a second note
+                _making = true;
+                try { note = NewNote(cv, tb); }
+                finally { _making = false; }
                 Notes.Remove(cv); Notes.Add(cv, note);
             }
             else

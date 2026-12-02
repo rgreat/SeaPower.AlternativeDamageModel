@@ -77,6 +77,7 @@ namespace AlternativeDamageModel
         ConfigEntry<string> _langEntry;
         ConfigEntry<bool> _profEntry;
         ConfigEntry<bool> _enemyDmgEntry, _debugEntry, _logShipsEntry, _logFiresEntry, _logHeelEntry, _uiEntry, _weaponColorEntry, _admEntry, _deckCornersEntry, _showHullEntry, _fixTrimTcEntry;
+        ConfigEntry<string> _deckMethodEntry;
         ConfigEntry<string> _shipViewEntry;
         static bool _fixTrimTc = true;
         ConfigEntry<Factor> _fireSpreadEntry;
@@ -316,6 +317,11 @@ namespace AlternativeDamageModel
             _showHullEntry = Cfg.Bind("General", "ShowHullCollider", false,
                 "Debug: draws the selected ship's hull-only collider meshes (coll_hull*) as a translucent overlay plus " +
                 "a bright wireframe of their actual triangles, to compare against the visible 3D model directly.");
+            _deckMethodEntry = Cfg.Bind("General", "DeckPointMethod", "Envelope",
+                "Debug: how the deck point of a section is found on the hull collider. Classic: the outermost point of the cross-section, then the highest " +
+                "within a thin strip (3% of the beam) of it: right for vertical or flaring sides, but a hull whose sides lean inward (a tumblehome, " +
+                "e.g. DDG-1000) gets its points at the waterline. Envelope: from that point the outer wall is followed upward while it goes on " +
+                "without a jump (it may lean in up to 35 degrees), so the point lands on the deck edge; a step inward or a raised forecastle ends it.");
             _shipViewEntry = Cfg.Bind("General", "ShipModelView", "Show",
                 "Debug: how the selected ship's own 3D model (submodels too) is drawn, so ShowDeckCorners/ShowHullCollider can be seen: " +
                 "Show (as in the game), Translucent (70% transparent) or Hide.");
@@ -586,7 +592,11 @@ namespace AlternativeDamageModel
 
             _weaponColorEntry = Cfg.Bind("UI", "ColorWeaponStatus", true,
                 "Colours the weapon buttons of the selected unit's bottom panel by the state of their weapon systems: " +
-                "all working - the game's colour, some of that type inoperable - yellow, all of them inoperable - red.");
+                "all working - the game's colour, some of that type inoperable - amber, all of them inoperable - red, none inoperable but some switched off by the mission or empty - grey. " +
+                "The weapon's tooltip colours the lines of its systems the same way: damaged or sensors lost - red, reloading or waiting - amber, " +
+                "switched off, empty or sensors off - grey. The colours are those of Alternative Weapons Control; with it installed, " +
+                "the lines show its states in its words and colours, ready (green) and engaging (blue) too, and the target after an arrow.");
+            Rgreat.Hub.StatusPanel.JoinSetting(_weaponColorEntry.Value, v => { _weaponColorEntry.Value = v; });   // one setting with Weapons Control
             _enemyDmgEntry = Cfg.Bind("UI", "ShowEnemyDamage", true,
                 "Four small icons under a ship's icon on the map (yours too): fire (the fires' total strength), water, hull (as classed on the Damage Control panel) " +
                 "- on your own ship hull damage that cannot be welded any more and water that cannot be pumped out are not shown (a contact's repair plans are not known) - " +
@@ -662,11 +672,10 @@ namespace AlternativeDamageModel
             }
             if (_patchTried)
             {
-                bool wantTexts = Enabled && _weaponColor, wantIcons = Enabled && _enemyDmg;
-                try { if (!UiScan.Started) UiScan.Start(WeaponStatusColors.Root()); }
-                catch (Exception e) { Trace("UiScan.Start: " + e.Message); }
-                try { WeaponStatusColors.SetOn(WeaponStatusColors.Ready && wantTexts); }
-                catch (Exception e) { Trace("WeaponStatusColors.SetOn: " + e.Message); }
+                bool wantIcons = Enabled && _enemyDmg;   // the map icons come from the game's GizmoHost (UiScan): no walk, no timer
+                try { Rgreat.Hub.StatusPanel.Tick(UnityEngine.Time.unscaledTime, Enabled); }
+                catch (Exception e) { Trace("StatusPanel.Tick: " + e.Message); }
+                try { UiScan.Flush(); } catch (Exception e) { Trace("UiScan.Flush: " + e.Message); }
                 try { ContactIntel.SetOn(ContactIntel.Ready && wantIcons); }
                 catch (Exception e) { Trace("ContactIntel.SetOn: " + e.Message); }
                 pt = Prof.Start();
@@ -960,11 +969,13 @@ namespace AlternativeDamageModel
             DeckCorners.Model = _deckCornersEntry.Value;
             DeckCorners.ShowCollider = _showHullEntry.Value;
             DeckCorners.ModelView = ParseShipView(_shipViewEntry.Value);
+            DeckCorners.SetMethod((_deckMethodEntry.Value ?? "").Trim().StartsWith("E", StringComparison.OrdinalIgnoreCase) ? 1 : 0);
             _fixTrimTc = _fixTrimTcEntry.Value;
             _dumpXaml = HiddenBool("General", "DumpXaml");
             if (_dumpXaml) RequestXamlExport();
             _uiOn = _uiEntry.Value;
             _weaponColor = _weaponColorEntry.Value;
+            Rgreat.Hub.StatusPanel.SetSetting(_weaponColor);   // the other mod follows (nothing happens when it is the shared value already)
             _enemyDmg = _enemyDmgEntry.Value;
             try { ApplyUiSettings(); } catch (Exception e) { Trace("ApplyUiSettings: " + e.Message); }
 
@@ -1444,7 +1455,12 @@ namespace AlternativeDamageModel
             TimeCompressionFix.IsEnabled = () => Enabled && _fixTrimTc;
             TimeCompressionFix.Trace = Trace; TimeCompressionFix.Warn = Warn;
             if (TimeCompressionFix.Init(harmony, asm)) ok++; else failed++;
-            WoundStats.Trace = Trace; WeaponStatusColors.Trace = Trace; UiScan.Trace = Trace; WeaponStatusColors.Init(asm);
+            WoundStats.Trace = Trace; UiScan.Trace = Trace;
+            if (UiScan.Init(harmony, asm)) ok++; else failed++;   // the map icons, where the game makes them (GizmoHost)
+            // the colours of the bottom panel of weapons and of their tooltips (Rgreat.Hub, StatusPanel.cs / StatusHub.cs: the same code in Weapons Control)
+            // ADM is a provider of the weapon status too: the game's own state (Weapons Control, with more detail, answers first when installed)
+            Rgreat.Hub.StatusHub.Register("alternative-damage-model", 30, () => Enabled, Rgreat.Hub.StatusHub.GameCategory, null);
+            Rgreat.Hub.StatusPanel.Install(asm, "alternative-damage-model", 30, () => Enabled, Trace);
             Loc.Trace = Trace; DynAttitude.Trace = Trace; ContactIntel.Trace = Trace; ContactIntel.IsEnabled = () => Enabled && _enemyDmg;
             if (ContactIntel.Init(harmony, asm)) ok++; else failed++;
             EnemyStatus.Trace = Trace; EnemyStatus.IsEnabled = () => Enabled && _enemyDmg;

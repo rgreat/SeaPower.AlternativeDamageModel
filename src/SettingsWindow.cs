@@ -88,7 +88,7 @@ namespace AlternativeDamageModel
         {
             const string H = "Hull", C = "Collisions", FF = "Fire", DC = "DC Teams", S = "Flooding", D = TUi, G = TGen;
             Add(D, "Damage Control tab", UiKey, "Detailed view", "applies at once", Kind.Bool, 0, 0, 0, true);
-            Add(D, "Bottom panel", "UI/ColorWeaponStatus", "Weapon status colours", "yellow: part inoperable, red: all", Kind.Bool, 0, 0, 0, true);
+            Add(D, "Bottom panel", "UI/ColorWeaponStatus", "Weapon status colours", "amber: part inoperable, red: all, grey: disabled", Kind.Bool, 0, 0, 0, true);
             Add(D, "Map", "UI/ShowEnemyDamage", "Ship damage icons", "fire, water, hull, engine", Kind.Bool, 0, 0, 0, true);
             Add(D, ArrowsGroup, "UI/FloodingOneArrowAt", "Water: one arrow from", "% a second", Kind.Number, 0.01f, 0f, 10f, true);
             Add(D, ArrowsGroup, "UI/FloodingTwoArrowsAt", "Water: two arrows from", "% a second", Kind.Number, 0.05f, 0f, 10f, true);
@@ -117,6 +117,8 @@ namespace AlternativeDamageModel
             Add(TDbg, "Visualisation (selected ship)", "General/ShowHullCollider", "Hull collider (translucent)", "coll_hull* only", Kind.Bool, 0, 0, 0, true);
             Add(TDbg, "Visualisation (selected ship)", "General/ShipModelView", "Ship's 3D model", "for the two above", Kind.Choice, 0, 0, 0, true);
             Fields[Fields.Count - 1].Options = new[] { "Show", "Translucent", "Hide" };
+            Add(TDbg, "Visualisation (selected ship)", "General/DeckPointMethod", "Deck point method", "Envelope: tumblehome hulls", Kind.Choice, 0, 0, 0, true);
+            Fields[Fields.Count - 1].Options = new[] { "Classic", "Envelope" };
 
             Add(H, "Hull integrity", "HullIntegrity/ArmorClasses", "Armour classes of the WW2 mod", "LightCruiser … SuperHeavy", Kind.Bool, 0, 0, 0);
             Add(H, "Hull integrity", "HullIntegrity/Warships", "Warships", "× game", Kind.Number, 0.5f, 0.1f, 20f);
@@ -262,7 +264,7 @@ namespace AlternativeDamageModel
         // (AdmPlugin.ReadSettings), same path as any other live settings change.
         static readonly HashSet<string> _liveGlobals = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
-            "General/ShowDeckCorners", "General/ShowHullCollider", "General/ShipModelView", "General/Language",
+            "General/ShowDeckCorners", "General/ShowHullCollider", "General/ShipModelView", "General/DeckPointMethod", "General/Language",
         };
 
         static AdmPlugin P { get { return AdmPlugin.Instance; } }

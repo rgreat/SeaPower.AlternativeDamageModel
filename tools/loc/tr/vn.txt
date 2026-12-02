@@ -733,3 +733,10 @@
 733|Tàu không để ý đến trực thăng của chính boong tàu mình. Hệ thống tránh va chạm của game lẽ ra phải bỏ qua chúng, nhưng một lỗi trong đó (căn cứ gốc của trực thăng bị so sánh với chính trực thăng) khiến tàu "né" trực thăng của mình khi cất và hạ cánh: bánh lái bẻ ±50°, dấu theo trực thăng, và tàu nghiêng qua lại. Bật: tàu không né trực thăng của mình, và collider của trực thăng và của tàu không chạm nhau (trực thăng sượt qua thân tàu sẽ làm tàu rung lắc).
 734|Bỏ qua trực thăng của mình
 735|không né, không chạm thân tàu
+736|Gỡ lỗi: cách tìm điểm boong của một khoang trên bộ va chạm thân tàu. Classic: lấy điểm ngoài cùng của mặt cắt ngang, rồi điểm cao nhất trong một dải hẹp (3% chiều rộng) cạnh nó: đúng với mạn thẳng đứng hoặc loe ra ngoài, nhưng với thân tàu có mạn nghiêng vào trong (tumblehome, ví dụ DDG-1000) các điểm nằm ở đường nước. Envelope: từ điểm đó, vách ngoài được theo dõi lên trên chừng nào còn liên tục (có thể nghiêng vào trong đến 35 độ), nên điểm rơi vào mép boong; bậc thụt vào trong hoặc lầu mũi nhô cao sẽ kết thúc nó.
+737|Phương pháp điểm boong
+738|Classic
+739|Envelope
+740|Envelope: thân tàu tumblehome
+741|hổ phách: một phần hỏng, đỏ: tất cả, xám: tắt
+742|Tô màu các nút vũ khí ở thanh dưới của đơn vị được chọn theo trạng thái hệ thống của chúng: tất cả hoạt động - màu của trò chơi, một phần loại đó hỏng - hổ phách, tất cả hỏng - đỏ, không hỏng nhưng có cái bị nhiệm vụ tắt hoặc hết đạn - xám. Chú giải của vũ khí cũng tô màu các dòng hệ thống như vậy: hỏng hoặc mất cảm biến - đỏ, nạp đạn hoặc chờ - hổ phách, tắt, hết đạn hoặc cảm biến tắt - xám. Màu lấy từ Alternative Weapons Control; nếu đã cài, các dòng hiển thị trạng thái của nó bằng chữ và màu của nó, cả sẵn sàng (xanh lá) và đang giao chiến (xanh lam), và mục tiêu sau mũi tên.

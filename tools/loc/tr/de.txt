@@ -733,3 +733,10 @@
 733|Ein Schiff beachtet die Hubschrauber seines eigenen Decks nicht. Das Kollisionsausweichen des Spiels sollte sie überspringen, aber ein Fehler darin (die Heimatbasis eines Hubschraubers wird mit dem Hubschrauber selbst verglichen) lässt das Schiff seinen eigenen Hubschraubern beim Start und bei der Landung "ausweichen": Das Ruder geht auf ±50°, das Vorzeichen folgt dem Hubschrauber, und das Schiff schaukelt hin und her. An: Das Schiff weicht seinen eigenen Hubschraubern nicht aus, und die Collider von Hubschrauber und Schiff berühren sich nicht (ein Hubschrauber, der den Rumpf streift, wirft das Schiff herum).
 734|Eigene Hubschrauber ignorieren
 735|kein Ausweichen, kein Rumpfkontakt
+736|Debug: Wie der Deckspunkt eines Abschnitts am Rumpf-Collider gefunden wird. Classic: der äußerste Punkt des Querschnitts, dann der höchste in einem schmalen Streifen (3 % der Breite) daneben: richtig bei senkrechten oder ausfallenden Seiten, aber bei einem Rumpf mit nach innen geneigten Seiten (Tumblehome, z. B. DDG-1000) liegen die Punkte an der Wasserlinie. Envelope: von diesem Punkt wird die Außenwand nach oben verfolgt, solange sie ohne Sprung weitergeht (bis 35 Grad nach innen geneigt), so dass der Punkt an der Deckskante landet; ein Absatz nach innen oder ein erhöhtes Vorschiff beendet sie.
+737|Deckspunkt-Methode
+738|Classic
+739|Envelope
+740|Envelope: Tumblehome-Rümpfe
+741|bernstein: Teil ausgefallen, rot: alle, grau: abgeschaltet
+742|Färbt die Waffenschaltflächen der unteren Leiste der gewählten Einheit nach dem Zustand ihrer Waffensysteme: alles funktioniert - Spielfarbe, ein Teil dieses Typs ausgefallen - bernsteinfarben, alle ausgefallen - rot, nichts ausgefallen, aber einige von der Mission abgeschaltet oder leer - grau. Der Tooltip der Waffe färbt die Zeilen ihrer Systeme ebenso: beschädigt oder Sensoren verloren - rot, Nachladen oder Warten - bernsteinfarben, abgeschaltet, leer oder Sensoren aus - grau. Die Farben stammen aus Alternative Weapons Control; ist es installiert, zeigen die Zeilen dessen Zustände mit dessen Worten und Farben, auch bereit (grün) und im Gefecht (blau), und nach einem Pfeil das Ziel.

@@ -186,13 +186,25 @@ namespace AlternativeDamageModel
             public Transform ShipT;            // Compartments._compartmentsTransform
             public List<Component> Hull;       // the ship's coll_hull* MeshColliders (may be empty)
         }
-        static readonly System.Runtime.CompilerServices.ConditionalWeakTable<object, ShipPoints> _shipPoints = new System.Runtime.CompilerServices.ConditionalWeakTable<object, ShipPoints>();
+        static System.Runtime.CompilerServices.ConditionalWeakTable<object, ShipPoints> _shipPoints = new System.Runtime.CompilerServices.ConditionalWeakTable<object, ShipPoints>();
 
         /// <summary>Deck points of any ship (unit = SeaPower.ObjectBase); null if the feature did not start or the ship is not ready yet
         /// (tried again next time). A ship without usable points gets an object with Exact = false (kept).</summary>
         /// <summary>Ships the user took off the Deck Points (the settings window): treated like a ship with no hull collider.</summary>
         public static Func<object, bool> NoPoints = c => false;
         static readonly ShipPoints _noPoints = new ShipPoints { Hull = new List<Component>() };
+
+        /// <summary>[General] DeckPointMethod: 1 Envelope (the outer wall followed upward; the default), 0 Classic (the outermost point, then the highest within a thin strip of it; kept in the Debug tab for comparison).</summary>
+        public static int Method = 1;
+
+        /// <summary>The method changed: the points of every ship are found again (the selected ship's lines are redrawn).</summary>
+        public static void SetMethod(int m)
+        {
+            if (m == Method) return;
+            Method = m;
+            _shipPoints = new System.Runtime.CompilerServices.ConditionalWeakTable<object, ShipPoints>();
+            if (_ok && _unit != null) { try { Select(_unit); } catch (Exception e) { Trace("Deck corners SetMethod: " + e.Message); } }
+        }
 
         public static ShipPoints PointsOf(object unit)
         {
@@ -755,6 +767,98 @@ namespace AlternativeDamageModel
             return found;
         }
 
+        static bool Corner(List<Tri> tris, float z, bool port, float beamTol, out float x, out float y)
+        {
+            return Method == 1 ? DeckCornerEnvelope(tris, z, port, beamTol, out x, out y) : DeckCornerAtMesh(tris, z, port, beamTol, out x, out y);
+        }
+
+        const float WallSlope = 0.7f;   // Envelope: the side may lean inward up to this much (35 degrees from the vertical, tan) and still count as the same wall
+
+        struct Seg { public float D0, Y0, D1, Y1; }
+        static readonly List<Seg> _segs = new List<Seg>();
+        static readonly List<float> _sampleY = new List<float>();
+        static readonly List<float> _sampleD = new List<float>();
+
+        /// <summary>The deck corner by the outer wall: the cross-section at z is cut into segments (every triangle the plane crosses), the outer
+        /// envelope d(y) (distance from the centreline) is taken, and from the Classic corner (the highest point within beamTol of the widest) the
+        /// wall is followed upward while the envelope goes on without a jump: it may lean in by WallSlope (a tumblehome), a step inward
+        /// at the deck edge or a raised forecastle further inboard ends it. So a hull whose sides lean in above the waterline gets the corner
+        /// at the deck, not at its widest point.</summary>
+        static bool DeckCornerEnvelope(List<Tri> tris, float z, bool port, float beamTol, out float x, out float y)
+        {
+            x = 0f; y = 0f;
+            _segs.Clear();
+            var pts = new Vector2[3];
+            float dMax = 0f;
+            for (int i = 0; i < tris.Count; i++)
+            {
+                var t = tris[i];
+                int n = 0;
+                CrossPoint(t.A, t.B, z, port, pts, ref n);
+                CrossPoint(t.B, t.C, z, port, pts, ref n);
+                CrossPoint(t.C, t.A, z, port, pts, ref n);
+                for (int a = 0; a < n; a++)
+                    for (int b = a + 1; b < n; b++)
+                    {
+                        float d0 = pts[a].x, y0 = pts[a].y, d1 = pts[b].x, y1 = pts[b].y;
+                        if (d0 <= 0f && d1 <= 0f) continue;                     // all on the other side
+                        if (d0 <= 0f) { float k = d0 / (d0 - d1); y0 = y0 + (y1 - y0) * k; d0 = 0f; }   // cut at the centreline
+                        else if (d1 <= 0f) { float k = d1 / (d1 - d0); y1 = y1 + (y0 - y1) * k; d1 = 0f; }
+                        _segs.Add(new Seg { D0 = d0, Y0 = y0, D1 = d1, Y1 = y1 });
+                        if (d0 > dMax) dMax = d0;
+                        if (d1 > dMax) dMax = d1;
+                    }
+            }
+            if (_segs.Count == 0) return false;
+
+            // the heights where the envelope can change: every segment end
+            _sampleY.Clear(); _sampleD.Clear();
+            for (int i = 0; i < _segs.Count; i++) { _sampleY.Add(_segs[i].Y0); _sampleY.Add(_segs[i].Y1); }
+            _sampleY.Sort();
+            int w = 0;
+            for (int i = 0; i < _sampleY.Count; i++)
+                if (w == 0 || _sampleY[i] - _sampleY[w - 1] > 1e-6f) _sampleY[w++] = _sampleY[i];
+            _sampleY.RemoveRange(w, _sampleY.Count - w);
+            for (int k = 0; k < _sampleY.Count; k++)
+            {
+                float yy = _sampleY[k], best = -1f;
+                for (int i = 0; i < _segs.Count; i++)
+                {
+                    var s = _segs[i];
+                    float lo = Mathf.Min(s.Y0, s.Y1), hi = Mathf.Max(s.Y0, s.Y1);
+                    if (yy < lo - 1e-6f || yy > hi + 1e-6f) continue;
+                    float d = hi - lo > 1e-7f ? Mathf.Lerp(s.D0, s.D1, Mathf.Clamp01((yy - s.Y0) / (s.Y1 - s.Y0))) : Mathf.Max(s.D0, s.D1);
+                    if (d > best) best = d;
+                }
+                _sampleD.Add(best);
+            }
+
+            // the Classic corner: the highest sample within beamTol of the widest
+            int start = -1;
+            for (int k = 0; k < _sampleY.Count; k++) if (_sampleD[k] >= dMax - beamTol) start = k;
+            if (start < 0) return false;
+            int top = start;
+            for (int k = start + 1; k < _sampleY.Count; k++)
+            {
+                float dy = _sampleY[k] - _sampleY[k - 1];
+                if (_sampleD[k] <= 0f || _sampleD[k - 1] - _sampleD[k] > dy * WallSlope + 1e-5f) break;
+                top = k;
+            }
+            y = _sampleY[top];
+            x = port ? -_sampleD[top] : _sampleD[top];
+            return true;
+        }
+
+        /// <summary>The point where the edge p0-p1 crosses the plane z, as (distance from the centreline towards this side - negative on the other, y).</summary>
+        static void CrossPoint(Vector3 p0, Vector3 p1, float z, bool port, Vector2[] pts, ref int n)
+        {
+            if ((p0.z - z) * (p1.z - z) > 0f || n >= 3) return;
+            float dz = p1.z - p0.z;
+            float t = Mathf.Abs(dz) > 1e-9f ? (z - p0.z) / dz : 0f;
+            float xx = Mathf.Lerp(p0.x, p1.x, t);
+            pts[n++] = new Vector2(port ? -xx : xx, Mathf.Lerp(p0.y, p1.y, t));
+        }
+
         static void TryCrossing(Vector3 p0, Vector3 p1, float z, bool port, List<float> xs, List<float> ys)
         {
             float z0 = p0.z, z1 = p1.z;
@@ -793,7 +897,7 @@ namespace AlternativeDamageModel
             {
                 float z = zBow + (zStern - zBow) * (i + 0.5f) / Sections;
                 float xp, yp, xs, ys;
-                bool okP = DeckCornerAtMesh(tris, z, true, beamTol, out xp, out yp), okS = DeckCornerAtMesh(tris, z, false, beamTol, out xs, out ys);
+                bool okP = Corner(tris, z, true, beamTol, out xp, out yp), okS = Corner(tris, z, false, beamTol, out xs, out ys);
                 if (!okP || !okS)
                 {
                     _why = "no deck corner at section " + (i + 1) + "/" + Sections + " (z " + z.ToString("F3") + "): " + (!okP && !okS ? "neither side" : !okP ? "port side" : "starboard side") +

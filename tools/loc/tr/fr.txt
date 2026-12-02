@@ -733,3 +733,10 @@
 733|Un navire ne tient pas compte des hélicoptères de son propre pont. L'évitement de collision du jeu devrait les ignorer, mais un bogue (la base d'attache de l'hélicoptère est comparée à l'hélicoptère lui-même) fait que le navire « évite » ses hélicoptères au décollage et à l'appontage : la barre part à ±50°, le signe suit l'hélicoptère et le navire gîte d'un bord à l'autre. Activé : le navire n'évite pas ses hélicoptères et les colliders de l'hélicoptère et du navire ne se touchent pas (un hélicoptère qui frôle la coque secoue le navire).
 734|Ignorer ses hélicoptères
 735|pas d'évitement, pas de contact avec la coque
+736|Débogage : comment le point de pont d'une section est trouvé sur le collisionneur de la coque. Classic : le point le plus extérieur de la coupe, puis le plus haut dans une bande étroite (3 % de la largeur) à côté : juste pour des flancs verticaux ou évasés, mais sur une coque aux flancs inclinés vers l'intérieur (tumblehome, p. ex. DDG-1000) les points se retrouvent à la ligne de flottaison. Envelope : depuis ce point, la paroi extérieure est suivie vers le haut tant qu'elle continue sans saut (elle peut s'incliner jusqu'à 35 degrés vers l'intérieur), si bien que le point tombe sur le bord du pont ; un décrochement vers l'intérieur ou un gaillard surélevé l'arrête.
+737|Méthode des points de pont
+738|Classic
+739|Envelope
+740|Envelope : coques tumblehome
+741|ambre : partie inopérante, rouge : tout, gris : désactivé
+742|Colore les boutons d'armes du panneau inférieur de l'unité sélectionnée selon l'état de leurs systèmes : tout fonctionne - couleur du jeu, une partie de ce type hors service - ambre, tous hors service - rouge, aucun hors service mais certains désactivés par la mission ou vides - gris. L'infobulle de l'arme colore de même les lignes de ses systèmes : endommagé ou capteurs perdus - rouge, rechargement ou attente - ambre, désactivé, vide ou capteurs éteints - gris. Les couleurs sont celles d'Alternative Weapons Control ; s'il est installé, les lignes montrent ses états avec ses mots et ses couleurs, prêt (vert) et en engagement (bleu) compris, et la cible après une flèche.
