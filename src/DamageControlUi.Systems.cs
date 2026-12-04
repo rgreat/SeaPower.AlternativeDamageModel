@@ -138,10 +138,34 @@ namespace AlternativeDamageModel
                     {
                         _sysTipFor = row; _sysTipTick = now;
                         holder.Child = SystemTip(summary);
+                        RowDiag(fe, row, e.GetPosition(fe), summary);
                     }
                 }
                 catch (Exception ex) { Trace("system tip: " + ex.Message); }
             };
+        }
+
+        /// <summary>Diagnostics: the element the system tooltip is attached to (its type, size and place in the list) against the mouse, when the tooltip moves to another row.</summary>
+        static void RowDiag(FrameworkElement list, FrameworkElement row, Point mouse, object summary)
+        {
+            try
+            {
+                if (!AdmPlugin.DebugOn) return;
+                string place = "?";
+                try { var pt = row.TranslatePoint(new Point(0f, 0f), list); place = pt.X.ToString("0.#", CultureInfo.InvariantCulture) + "," + pt.Y.ToString("0.#", CultureInfo.InvariantCulture); } catch { }
+                var chain = new System.Text.StringBuilder();
+                int k = 0;
+                for (var q = row as DependencyObject; q != null && !Same(q, list) && k < 8; q = Parent(q), k++)
+                {
+                    var f = q as FrameworkElement; if (f == null) continue;
+                    if (chain.Length > 0) chain.Append(" < ");
+                    chain.Append(f.GetType().Name).Append(' ').Append(f.ActualWidth.ToString("0.#", CultureInfo.InvariantCulture)).Append('x').Append(f.ActualHeight.ToString("0.#", CultureInfo.InvariantCulture));
+                }
+                Trace("System tip row: " + row.GetType().Name + " " + row.ActualWidth.ToString("0.#", CultureInfo.InvariantCulture) + "x" + row.ActualHeight.ToString("0.#", CultureInfo.InvariantCulture) +
+                      " at " + place + " in the list (" + list.ActualWidth.ToString("0.#", CultureInfo.InvariantCulture) + "x" + list.ActualHeight.ToString("0.#", CultureInfo.InvariantCulture) + "), mouse " +
+                      mouse.X.ToString("0.#", CultureInfo.InvariantCulture) + "," + mouse.Y.ToString("0.#", CultureInfo.InvariantCulture) + "; up from the row: " + chain);
+            }
+            catch (Exception ex) { Trace("RowDiag: " + ex.Message); }
         }
 
         /// <summary>

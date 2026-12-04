@@ -23,6 +23,8 @@ namespace AlternativeDamageModel
         public static double ResExp, ResVar, ResWoundSum;
         // fire: the health the teams lost in burning sections (total, in full-health units)
         public static double FireLoss;
+        // work injuries (WorkInjuries): rolls made, injuries, the health they took
+        public static int WorkRolls, WorkHurt; public static double WorkLoss;
         static int _rolls, _printed;
 
         static string Verdict(int actual, double exp, double var)
@@ -49,7 +51,8 @@ namespace AlternativeDamageModel
                   " | sections: hits " + SecHits + ", no team there " + SecNoTeam + ", rolled " + SecRolls + ", wounds " + SecWounds + " (expected " + SecExp.ToString("0.0", ic) + " +-" + (2.0 * Math.Sqrt(SecVar)).ToString("0.0", ic) + ")" + Verdict(SecWounds, SecExp, SecVar) +
                   ", mean wound " + (SecWounds > 0 ? (SecWoundSum / SecWounds * 100.0).ToString("0", ic) : "-") + "%" +
                   " | reserve: hits " + ResHits + ", no team " + ResNoPool + ", chance missed " + ResChanceMiss + ", rolled " + ResRolls + ", wounds " + ResWounds + " (expected " + ResExp.ToString("0.0", ic) + " +-" + (2.0 * Math.Sqrt(ResVar)).ToString("0.0", ic) + ")" + Verdict(ResWounds, ResExp, ResVar) +
-                  " | fire: " + FireLoss.ToString("0.00", ic) + " teams' health lost");
+                  " | fire: " + FireLoss.ToString("0.00", ic) + " teams' health lost" +
+                  " | work injuries: " + WorkHurt + " of " + WorkRolls + " checks, " + WorkLoss.ToString("0.00", ic) + " health lost");
         }
     }
 }

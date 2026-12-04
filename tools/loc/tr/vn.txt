@@ -740,3 +740,59 @@
 740|Envelope: thân tàu tumblehome
 741|hổ phách: một phần hỏng, đỏ: tất cả, xám: tắt
 742|Tô màu các nút vũ khí ở thanh dưới của đơn vị được chọn theo trạng thái hệ thống của chúng: tất cả hoạt động - màu của trò chơi, một phần loại đó hỏng - hổ phách, tất cả hỏng - đỏ, không hỏng nhưng có cái bị nhiệm vụ tắt hoặc hết đạn - xám. Chú giải của vũ khí cũng tô màu các dòng hệ thống như vậy: hỏng hoặc mất cảm biến - đỏ, nạp đạn hoặc chờ - hổ phách, tắt, hết đạn hoặc cảm biến tắt - xám. Màu lấy từ Alternative Weapons Control; nếu đã cài, các dòng hiển thị trạng thái của nó bằng chữ và màu của nó, cả sẵn sàng (xanh lá) và đang giao chiến (xanh lam), và mục tiêu sau mũi tên.
+743|Đám cháy lớn làm nổ hầm đạn của khoang chứa nó. Ở khoang có lửa trên 50% mức tối đa, mỗi hầm đạn chưa nổ có thể phát nổ: xác suất 0,5% (lửa 50%) đến 1% (lửa 100%) mỗi 10 giây, cộng thêm 0–1% tùy mức phá hủy thân tàu của khoang (trung bình hai mạn). Khi lửa 100% và thân tàu khoang bị phá hủy trên 75% thì nổ ngay. Đây là vụ nổ thứ cấp của hệ thống như trong game. Tắt = như trong game (hầm đạn chỉ nổ khi bị trúng đạn).
+744|Cháy và hầm đạn
+745|Hầm đạn nổ khi cháy lớn
+746|lửa trên 50%, 0,5–1% mỗi 10 giây + hư hại thân tàu
+747|Đám cháy lớn làm nổ hầm đạn của khoang chứa nó. Ở khoang có lửa trên 50% mức tối đa, mỗi lần tung xúc xắc thành công sẽ làm nổ một số ngẫu nhiên hầm đạn chưa nổ: xác suất 0,5% (lửa 50%) đến 1% (lửa 100%) mỗi 10 giây, cộng thêm 0–1% tùy mức phá hủy thân tàu của khoang (trung bình hai mạn; phá hủy 75% = đủ 1%). Khi lửa 100% và thân tàu khoang bị phá hủy trên 75% thì tất cả nổ ngay. Đây là vụ nổ thứ cấp của hệ thống như trong game. Tắt = như trong game (hầm đạn chỉ nổ khi bị trúng đạn).
+748|Auto: Fire Rate > Flooding Rate > Fires > Counterflooding > Flooding > Flooded Structure > Systems > Structure. Đám cháy hoặc chỗ rò lớn nhanh nhất được xử lý trước.
+749|Chấn thương khi làm việc: đội làm việc trong một khoang (kể cả khi dập lửa) có thể bị thương. Xác suất mỗi phút là tổng của: 20% khi lửa 100% (thấp hơn nếu lửa nhỏ), 5% khi nước 100% trong khoang (thấp hơn nếu ít nước), 5% nếu khoang có chỗ rò, 5% khi động cơ tàu hỏng, nhân với Xác suất chấn thương. Đội bị thương mất 10% sức khỏe tối đa (nhân Mức chấn thương) và chỉ mất sức khỏe, không bị choáng: làm việc kém hơn, về 0 thì chết. Chỉ hoạt động khi bật Sức khỏe đội.
+750|Hệ số xác suất chấn thương khi làm việc (0 = không chấn thương). Xem Chấn thương khi làm việc.
+751|Hệ số mức chấn thương khi làm việc: 1 = 10% sức khỏe tối đa của đội. Xem Chấn thương khi làm việc.
+752|Chấn thương khi làm việc
+753|Xác suất chấn thương
+754|Mức chấn thương
+755|đội bị thương trong khoang cháy hoặc ngập
+756|× 10% sức khỏe tối đa
+757|Hầm đạn nổ. Hầm đạn mất toàn bộ độ nguyên vẹn (do cháy, ngập nước hay bất kỳ nguyên nhân nào) luôn phát nổ: game chỉ tung xúc xắc nổ khi hầm đạn bị trúng đạn. Ngoài ra, ở khoang có lửa trên 50% mức tối đa, mỗi khoang tung một lần để làm nổ một số ngẫu nhiên hầm đạn còn nguyên: xác suất 0,5% (lửa 50%) đến 1% (lửa 100%) mỗi 10 giây, cộng thêm 0–1% tùy mức phá hủy thân tàu của khoang (trung bình hai mạn; phá hủy 75% = đủ 1%). Đây là vụ nổ thứ cấp của hệ thống như trong game. Tắt = như trong game (hầm đạn chỉ nổ theo lần tung của chính nó khi bị trúng).
+758|Hầm đạn nổ
+759|khi độ nguyên vẹn bằng 0 và khi cháy lớn (trên 50%)
+760|Sức nổ của hầm đạn phụ thuộc vào những gì còn lại: 30% tổng sức mạnh của mọi viên đạn còn trong hầm (số đạn × sức mạnh đầu nổ), nhưng không thấp hơn viên mạnh nhất. Vụ nổ càng mạnh thì hiệu ứng càng lớn (trung bình dưới 100, lớn từ 100, vụ nổ của tàu đạn từ 1000). Hầm đạn rỗng không nổ. Tắt = sức nổ cố định của mô-đun hầm đạn, như trong game.
+761|Sức nổ hầm đạn theo lượng đạn
+762|30% đạn còn lại; rỗng = không nổ
+763|Vùng sát thương của vụ nổ thứ cấp (hầm đạn, thùng nhiên liệu, hầm hàng, v.v.) có kích thước phụ thuộc vào sức nổ, giống đầu đạn (sức nổ 10 = rộng 3 m, 30 = 8 m, 60 = 15 m, 100 = 24 m, tối đa 30 m), nên làm hỏng cả các khoang và hệ thống lân cận, càng gần càng nặng. Tắt = như trong game: vùng này không có kích thước, chỉ hại nơi xảy ra vụ nổ.
+764|Kích thước nổ thứ cấp
+765|theo sức nổ; gây hại cho lân cận
+766|Gỡ lỗi: hiệu ứng 3D mà nút ở tab Debug phát tại tâm tàu đã chọn (một lớp hiệu ứng của game hoặc một bộ phát đơn), với kích thước của “Kích thước hiệu ứng hầm đạn”.
+767|Kích thước hiệu ứng nổ 3D của hầm đạn nổ (khi bật sức nổ theo đạn còn lại) tính theo bội số kích thước gốc của hiệu ứng: 1 = nguyên, 0.5 = một nửa, 2 = gấp đôi. Tab Debug có thể phát bất kỳ hiệu ứng nào trên tàu đã chọn để chọn kích thước bằng mắt.
+768|Thử hiệu ứng 3D
+769|Hiệu ứng
+770|Kích thước hiệu ứng hầm đạn
+771|tại tâm tàu đã chọn
+772|× kích thước nổ 3D
+773|Gỡ lỗi: hiệu ứng 3D mà nút ở tab Debug phát tại tâm tàu đã chọn (một lớp hiệu ứng của game hoặc một bộ phát đơn), với kích thước của DebugEffectSize.
+774|Gỡ lỗi: kích thước hiệu ứng mà nút ở tab Debug phát, tính theo bội số kích thước gốc của hiệu ứng (1 = nguyên). Là cài đặt riêng; “Kích thước hiệu ứng hầm đạn” dành cho vụ nổ hầm đạn.
+775|Kích thước
+776|× kích thước hiệu ứng
+777|Sức nổ của hầm đạn phụ thuộc vào những gì còn lại: 30% tổng sức mạnh của mọi viên đạn còn trong hầm, nhưng không thấp hơn viên mạnh nhất. Một viên đạn được tính bằng sức mạnh đầu nổ trừ 1, nhưng không dưới 10% của nó, nên đạn nhỏ (CIWS, pháo nhẹ) đóng góp rất ít. Vụ nổ càng mạnh thì hiệu ứng càng lớn (do Alternative Special Effects chọn; không có mod đó thì hiển thị hiệu ứng của game). Hầm đạn rỗng không nổ. Tắt = sức nổ cố định của mô-đun hầm đạn, như trong game.
+778|{0}, sức nổ {1}
+779|Sát thương nổ lên khoang kề: phần (%) sát thương vụ nổ hầm đạn mà các ngăn và hệ thống khác ngăn bị trúng nhận, cộng thêm hệ số ngẫu nhiên 0,6–0,9 của game. Vụ nổ lan tới những ngăn nào do «Kích thước nổ thứ cấp» quyết định. 100 = chỉ giảm trừ của game.
+780|Cháy có thể kích nổ hầm đạn mất tác dụng: cùng một lần tung cho hầm đạn đã hết độ bền nhưng chưa nổ. Tắt = lửa không động tới chúng.
+781|Cháy có thể kích nổ hầm đạn. Ở khoang có lửa trên 50% mức tối đa, mỗi khoang một lần tung kích nổ ngẫu nhiên một số hầm đạn còn hoạt động: xác suất từ 0,5% (lửa 50%) đến 1% (lửa 100%) mỗi 10 giây, cộng thêm 0 đến 1% theo mức phá hủy thân tàu của khoang (trung bình hai mạn; phá hủy 75% = đủ 1%). Vụ nổ là vụ nổ thứ cấp của hệ thống trong chính game. Tắt = như trong game (hầm đạn chỉ nổ theo lần tung riêng khi bị trúng).
+782|Trúng đạn có thể kích nổ hầm đạn mất tác dụng: hầm đạn mất tác dụng (hết độ bền nhưng chưa nổ) được tung lại ở mỗi lần trúng hoặc vụ nổ gần đó tiếp theo. Xác suất = xác suất nổ của mô-đun × «Xác suất nổ hầm đạn» × phần độ bền của cả hầm đạn mà lần trúng đó lấy đi (tối đa 1). Game không tung lại.
+783|Xác suất nổ hầm đạn: nhân bao nhiêu lần xác suất nổ của mô-đun (80%, hầm đạn vũ khí 50%) khi tung cho hầm đạn. 1,0 = như game, 0 = không bao giờ, 2,0 = gấp đôi. Độ lệch theo độ khó của game và việc giảm một nửa xác suất sau mỗi vụ nổ trên tàu vẫn giữ.
+784|Sức nổ hầm đạn phụ thuộc vào những gì còn trong đó: 6 × căn bậc hai của tổng uy lực mọi quả đạn. Một quả tính bằng uy lực đầu đạn trừ 1, nhưng không dưới 10% của nó, nên đạn nhỏ (CIWS, pháo nhẹ) đóng góp rất ít. Vụ nổ luôn đốt cháy các ngăn nó lan tới: 5% mức tối đa của khoang ở uy lực 30, 100% từ uy lực 1000 trở lên. Nổ càng mạnh thì hiệu ứng nổ càng lớn (Alternative Special Effects chọn; không có mod đó thì hiện hiệu ứng của game). Hầm đạn rỗng không nổ. Tắt = sức nổ cố định của mô-đun và xác suất cháy của game, như trong game.
+785|Sóng nổ hầm đạn
+786|Kích nổ hầm đạn
+787|Sát thương nổ lên khoang kề
+788|Cháy có thể kích nổ hầm đạn mất tác dụng
+789|Cháy có thể kích nổ hầm đạn
+790|Trúng đạn có thể kích nổ hầm đạn mất tác dụng
+791|Xác suất nổ hầm đạn
+792|Hầm đạn
+793|% · cộng thêm 0,6–0,9 của game · 100 = tắt
+794|6 × √ đạn còn lại; cháy theo uy lực; rỗng = không nổ
+795|tung lại ở mỗi lần trúng hoặc vụ nổ gần đó tiếp theo
+796|lửa trên 50% · hầm đạn còn độ bền
+797|tương tự cho hầm đạn hết độ bền
+798|× xác suất mô-đun · 1 = game

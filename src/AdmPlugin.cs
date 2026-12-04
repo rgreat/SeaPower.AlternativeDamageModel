@@ -64,6 +64,7 @@ namespace AlternativeDamageModel
         ConfigEntry<Factor> _collisionEntry, _collisionMinEntry, _brakingEntry, _bowEntry, _gripPressEntry, _floodEntry, _waterEntry;
         ConfigEntry<bool> _collAiEntry, _collOnEntry, _pushEntry, _ownHeliEntry;
         ConfigEntry<Factor> _fireGrowLimitEntry, _flameUpEntry, _extinguishEntry, _floodSpeedEntry, _pumpOutEntry, _sysRepairEntry, _hullRepairEntry, _subFireEntry, _counterRateEntry, _counterLimitEntry, _leakPumpEntry, _fireHullEntry;
+        ConfigEntry<bool> _workInjEntry; ConfigEntry<Factor> _workChanceEntry, _workPowerEntry;
         ConfigEntry<Factor> _smallBoostEntry, _blockedFireEntry, _gunFireEntry, _reserveChanceEntry, _teamEffEntry, _transferSpeedEntry, _musterEntry, _healthEntry, _regenEntry, _fireWoundEntry, _hitWoundEntry, _stunEntry, _stunSpreadEntry, _stunChanceEntry, _woundChanceEntry, _fatigueEntry, _exhaustEntry, _speedRestedEntry, _speedTiredEntry, _speedExhaustEntry, _fatigueRecoverEntry, _listLimitEntry, _trimLimitEntry, _trimLengthEntry, _levelLimitEntry, _deckFloodSpeedEntry, _deckFloodDelayEntry, _wreckDragEntry, _imbalanceEntry;
         ConfigEntry<string> _profileEntry;
         ConfigEntry<string> _speedEffectEntry;
@@ -90,7 +91,8 @@ namespace AlternativeDamageModel
         static string _xamlDir;
         ConfigEntry<string> _noDeckEntry;
         ConfigEntry<Factor> _reopenEntry, _reopenLimitEntry, _fullFireEntry, _fireEffEntry;
-        ConfigEntry<bool> _fullSystemsEntry, _spillEntry;
+        ConfigEntry<bool> _fullSystemsEntry, _spillEntry, _magBlastEntry, _magAmmoEntry, _secSizeEntry, _magFireDisEntry, _magHitDisEntry;
+        ConfigEntry<Factor> _magChanceEntry, _neighbourEntry;
         static HashSet<string> _noDeck = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         ConfigEntry<Factor> _mWarEntry, _mCivEntry, _mSubEntry, _shellVulnEntry, _fireVulnEntry, _floodVulnEntry,
                             _uiFloodOne, _uiFloodTwo, _uiFireOne, _uiFireTwoUp, _uiFireTwoDown;
@@ -371,6 +373,31 @@ namespace AlternativeDamageModel
                 "A flooded section (75% of water or more in one of its compartments, or 50% or more in the section as a whole): its systems are brought down to severe damage, made inoperable and cannot be repaired while it stays flooded.");
             _fullFireEntry = Pcfg.Bind("FireAndFlooding", "FullFloodFireDecay", new Factor(10f),
                 "Water in a section limits its fire: it cannot be stronger than (100 - the section's water %) of the maximum. A stronger fire falls to that limit at this % of the maximum per second. 0 = off.");
+            _magBlastEntry = Pcfg.Bind("FireAndFlooding", "MagazineExplosion", true,
+                "Fire could set off magazines. In a section whose fire is over 50% of the maximum, one roll per section sets off a random number of the magazines that still work: " +
+                "the chance is 0.5% (fire 50%) to 1% (fire 100%) per 10 seconds, plus 0 to 1% by how much of the section's hull is destroyed (the mean of its two sides; 75% destroyed = the full 1%). " +
+                "The explosion is the game's own secondary explosion of the system. Off = as in the game (a magazine explodes only by its own roll when it is hit).");
+            _magFireDisEntry = Pcfg.Bind("FireAndFlooding", "MagazineFireDisabled", true,
+                "Fire could set off disabled magazines: the same roll for the magazines that are disabled (their integrity is gone, but they did not explode). Off = a disabled magazine is not touched by fire.");
+            _magHitDisEntry = Pcfg.Bind("FireAndFlooding", "MagazineHitDisabled", true,
+                "Hits could set off disabled magazines: a disabled magazine (its integrity is gone, but it did not explode) is rolled again at every next hit or blast on it. " +
+                "The chance is the module's explosion probability x Magazine explosion chance x the share of the whole magazine's integrity that the hit would take (at most 1). The game does not roll again.");
+            _magChanceEntry = Pcfg.Bind("FireAndFlooding", "MagazineExplosionChance", new Factor(0.5f),
+                "Magazine explosion chance: how many times the module's explosion probability (80%, a weapon magazine 50%) is multiplied when a magazine is rolled. 1.0 = as in the game, 0 = never, 2.0 = twice as likely. " +
+                "The game's difficulty offset and its halving of the chance after every explosion on the ship stay.");
+            _neighbourEntry = Pcfg.Bind("FireAndFlooding", "BlastNeighbourDamage", new Factor(50f),
+                "Blast damage to neighbouring sections: the share (%) of the damage of a magazine blast that the compartments and systems other than the hit one get, on top of the game's own random 0.6 to 0.9 for them. " +
+                "Which of them the blast reaches is decided by Secondary blast size. 100 = only the game's reduction.");
+            _magAmmoEntry = Pcfg.Bind("FireAndFlooding", "MagazineBlastByAmmo", true,
+                "The blast of an exploding magazine depends on what is left in it: 6 x the square root of the power of all its charges. " +
+                "A round counts as its warhead power minus 1, but not less than 10% of it, so small rounds (a CIWS gun, a light gun) add little. " +
+                "The blast always sets the compartments it reaches on fire: 5% of the section's maximum at power 30, 100% at power 1000 and over. " +
+                "The bigger the blast, the bigger the explosion effect (Alternative Special Effects chooses it; without that mod the game's effect is shown). An empty magazine does not explode. " +
+                "Off = the fixed blast of the magazine's module and the game's fire chance, as in the game.");
+            _secSizeEntry = Pcfg.Bind("FireAndFlooding", "SecondaryBlastSize", true,
+                "The splash of a secondary explosion (a magazine, a fuel tank, a cargo hold and so on blowing up) has a size that depends on the power of the blast, the way a warhead's does " +
+                "(power 10 = 3 m across, 30 = 8 m, 60 = 15 m, 100 = 24 m, up to 30 m), so it damages the neighbouring compartments and systems, the nearer the harder. " +
+                "Off = as in the game: the splash has no size and hurts only what the blast is in.");
             _fireEffEntry = Pcfg.Bind("FireAndFlooding", "FireWorkEfficiency", new Factor(75f),
                 "Damage control teams in a section with a fire that are not fighting it work at this % of their effectiveness. 100 = off.");
             _noDeckEntry = Pcfg.Bind("FireAndFlooding", "NoDeckPointsShips", "",
@@ -521,6 +548,15 @@ namespace AlternativeDamageModel
             _fireWoundEntry = Pcfg.Bind("DamageControlTeams", "FireWound", new Factor(1f),
                 "A team in a burning section loses this much of its full health a second at fire 100% unless at least one team of the section is fighting the fire " +
                 "(less at a lower fire level).");
+            _workInjEntry = Pcfg.Bind("DamageControlTeams", "WorkInjuries", true,
+                "Injuries at work: a team working in a section (also one that puts the fire out) may be hurt. The chance a minute is the sum of: 20% at fire 100% (less at a lower level), " +
+                "5% at water 100% in the section (less at a lower level), 5% when a hole leaks in the section, 5% while the ship's engine is out of order - times Injury chance. " +
+                "A hurt team loses 10% of its full health (times Injury strength) and only loses health, no concussion: it works weaker, dies at 0. " +
+                "Works with Team health only.");
+            _workChanceEntry = Pcfg.Bind("DamageControlTeams", "WorkInjuryChance", new Factor(1f),
+                "Multiplier of the chance of an injury at work (0 = no injuries). See Injuries at work.");
+            _workPowerEntry = Pcfg.Bind("DamageControlTeams", "WorkInjuryPower", new Factor(1f),
+                "Multiplier of the strength of an injury at work: 1 = 10% of the team's full health. See Injuries at work.");
             _hitWoundEntry = Pcfg.Bind("DamageControlTeams", "HitWound", new Factor(1f),
                 "Multiplier of the strength of a wound: at most the warhead power of the ammunition (0..196, half of the game's ammunition under 25) x this, " +
                 "in points of the team's health (1..100 by displacement). A wounded team walks to the reserve.");
@@ -565,7 +601,7 @@ namespace AlternativeDamageModel
                 "at once, as it does in the game (8 degrees with a flooded section).");
             _trimLengthEntry = Pcfg.Bind("Sinking", "TrimReferenceLength", new Factor(Limits.TrimRefLength),
                 "Metres. The trim limit depends on the ship's length: the longer the ship, the sooner its bow or stern goes under at the same angle " +
-                "(tan limit = tan TrimLimit x (TrimReferenceLength / length)^0.442; with 5.2 at 100: 30 m 8.8, 60 m 6.5, 150 m 4.4, 300 m 3.2 degrees). 0 = TrimLimit for every ship (as in the game).");
+                "(tan limit = tan TrimLimit x (TrimReferenceLength / length)^0.442; with 5.2 at 100: 30 m 8.8, 60 m 6.5, 50 m 4.4, 300 m 3.2 degrees). 0 = TrimLimit for every ship (as in the game).");
             _imbalanceEntry = Pcfg.Bind("Sinking", "FloodImbalanceEffect", new Factor(1f),
                 "How strongly the list follows uneven flooding. The difference in water between a section's port and starboard sides " +
                 "(which heels the ship) is multiplied by this; the section's average is kept, so the draught and the trim do not change from it. " +
@@ -899,6 +935,9 @@ namespace AlternativeDamageModel
             SectionEffects.ReopenRate = Math.Max(0f, _reopenEntry.Value.V);
             SectionEffects.ReopenLimit = Math.Max(0f, Math.Min(100f, _reopenLimitEntry.Value.V));
             SectionEffects.SystemsOut = _fullSystemsEntry.Value;
+            SectionEffects.MagazineBlast = _magBlastEntry.Value; SectionEffects.MagazineByAmmo = _magAmmoEntry.Value; SectionEffects.SecondarySize = _secSizeEntry.Value;
+            SectionEffects.FireDisabled = _magFireDisEntry.Value; SectionEffects.HitDisabled = _magHitDisEntry.Value;
+            SectionEffects.ChanceMult = Math.Max(0f, Math.Min(2f, _magChanceEntry.Value.V)); SectionEffects.NeighbourShare = Math.Max(0f, Math.Min(100f, _neighbourEntry.Value.V)) / 100f;
             DamageSpill.Enabled = _spillEntry.Value;
             Collisions.Strength = Math.Max(0f, _collisionEntry.Value.V);
             Collisions.MinSpeed = Math.Max(0f, _collisionMinEntry.Value.V);
@@ -942,6 +981,7 @@ namespace AlternativeDamageModel
             DcTeams.HealthMul = _healthOnEntry.Value ? Math.Max(0f, _healthEntry.Value.V) : 0f;
             DcTeams.RegenRate = Math.Max(0f, _regenEntry.Value.V);
             DcTeams.FireWound = Math.Max(0f, _fireWoundEntry.Value.V);
+            DcTeams.WorkInjuries = _workInjEntry.Value; DcTeams.WorkChance = Math.Max(0f, _workChanceEntry.Value.V); DcTeams.WorkPower = Math.Max(0f, _workPowerEntry.Value.V);
             DcTeams.WoundChance = Math.Max(0f, _woundChanceEntry.Value.V);
             DcTeams.ReserveWoundChance = Math.Max(0f, _reserveChanceEntry.Value.V);
             DcTeams.HitWound = Math.Max(0f, _hitWoundEntry.Value.V);
@@ -1230,8 +1270,14 @@ namespace AlternativeDamageModel
             if (comps != null && Hulls.TryGetValue(comps, out st) && st.OriginalX > 0f) return st.OriginalX;
             try { return comps == null || _fCompMaxInt == null ? 0f : (float)_fCompMaxInt.GetValue(comps); } catch { return 0f; }
         }
-        static void ExplodePreHook(object __instance) { HitLog.ExplodePre(__instance); }
-        static void ExplodePostHook(object __instance) { HitLog.ExplodePost(__instance); }
+        static bool ExplodePreHook(object __instance) { if (!SectionEffects.BeforeExplode(__instance)) return false; HitLog.ExplodePre(__instance); return true; }
+        static void BlastPreHook(object __instance) { SectionEffects.BlastPre(__instance); }
+        static bool FireAddPre(object __instance, ref float __0, ref float __1) { return SectionEffects.FirePre(__instance, ref __0, ref __1); }
+        static void SysNeighbourPre(object __instance, ref float __0) { SectionEffects.DamagePre(__instance, ref __0); }
+        static void RollPreHook(object __instance) { SectionEffects.RollPre(__instance); }
+        static void FireCheckPost(object __instance) { SectionEffects.FireCheck(__instance); }
+        static void RollPostHook(object __instance) { SectionEffects.RollPost(__instance); }
+        static void ExplodePostHook(object __instance) { SectionEffects.AfterExplode(__instance); HitLog.ExplodePost(__instance); }
         static void SpillPrefix(object __instance, object[] __args) { GunFire.CompPre(); HitLog.Before(__instance, __args); DamageSpill.Prefix(__instance, __args); BlockedFire.Prefix(__instance, __args); }
 
         static HarmonyMethod Hm(string name)
@@ -1335,6 +1381,16 @@ namespace AlternativeDamageModel
                 Patch(harmony, tBlast.GetMethod("ProcessCompartmentHit", all), "SpillPrefix", "ReserveHitPostfix", null, "Blastzone.ProcessCompartmentHit (reserve hits, damage spill)", ref ok, ref failed);
                 Type tBaseSys = asm.GetType("SeaPower.BaseSystem");
                 if (tBaseSys != null) Patch(harmony, tBaseSys.GetMethod("ExplodeSystem", all), "ExplodePreHook", "ExplodePostHook", null, "BaseSystem.ExplodeSystem (secondary explosions in the hit list)", ref ok, ref failed);
+                Patch(harmony, tBlast.GetMethod("CreateExplosion", all), "BlastPreHook", null, null, "Blastzone.CreateExplosion (size of secondary explosions)", ref ok, ref failed);
+                var tSysComp = asm.GetType("SeaPower.SystemCompartment");
+                if (tSysComp != null) Patch(harmony, tSysComp.GetMethod("AddCompartmentFire", all), "FireAddPre", null, null, "SystemCompartment.AddCompartmentFire (fire of a magazine blast by its power)", ref ok, ref failed);
+                if (tBaseSys != null)
+                {
+                    Patch(harmony, tBaseSys.GetMethod("AddDamage", all, null, new[] { typeof(float) }, null), "SysNeighbourPre", null, null, "BaseSystem.AddDamage (blast damage to the other sections)", ref ok, ref failed);
+                    Patch(harmony, tBaseSys.GetMethod("CheckSystemExplosion", all), "RollPreHook", "RollPostHook", "ExplodeDelayTranspiler", "BaseSystem.CheckSystemExplosion (Magazine explosion chance, explosion at once)", ref ok, ref failed);
+                    var tComps = asm.GetType("SeaPower.Compartments");
+                    if (tComps != null) Patch(harmony, tComps.GetMethod("CheckFire", all), null, "FireCheckPost", null, "Compartments.CheckFire (fire sets off magazines)", ref ok, ref failed);
+                }
             }
 
             // collisions between ships ([HullIntegrity] CollisionDamage): the game's OnCollisionEnter of a ship only looks at the terrain
@@ -1426,7 +1482,7 @@ namespace AlternativeDamageModel
             SpeedEffect.Trace = Trace;
             if (tComp != null && DcTeams.Init(asm))
             {
-                DcAuto.Trace = Trace; SettingsWindow.Trace = Trace; TrimFlooding.Trace = Trace; TrimFlooding.Log = m => Say(m); TrimFlooding.IsEnabled = () => Model; SubmergedFlooding.Trace = Trace; SubmergedFlooding.IsEnabled = () => Model; SectionEffects.Trace = Trace; SectionEffects.IsEnabled = () => Model; CapsizeFix.Trace = Trace; CapsizeFix.IsEnabled = () => Model; AttitudeSave.Trace = Trace; AttitudeSave.IsEnabled = () => Model; WreckDrag.Trace = Trace; WreckDrag.IsEnabled = () => Model;
+                DcAuto.Trace = Trace; SettingsWindow.Trace = Trace; TrimFlooding.Trace = Trace; TrimFlooding.Log = m => Say(m); TrimFlooding.IsEnabled = () => Model; SubmergedFlooding.Trace = Trace; SubmergedFlooding.IsEnabled = () => Model; SectionEffects.Trace = Trace; SectionEffects.Log = m => Say(m); SectionEffects.IsEnabled = () => Model; CapsizeFix.Trace = Trace; CapsizeFix.IsEnabled = () => Model; AttitudeSave.Trace = Trace; AttitudeSave.IsEnabled = () => Model; WreckDrag.Trace = Trace; WreckDrag.IsEnabled = () => Model;
                 SettingsWindow.Warn = Warn; SettingsWindow.Info = Say;
                 if (!DcAuto.Init(asm)) Warn("Optimised Auto DC: game members not found; the game's Auto DC is used.");
                 DcControl.StayWhenIdle = c => DcAuto.Ok && DcTeams.TransfersOn && DcTeams.Active(c) && DcAuto.AnyWork(c);
@@ -1872,6 +1928,90 @@ namespace AlternativeDamageModel
             return n;
         }
 
+        /// <summary>"Globals._rnd.Next(0, 101)" (the roll of a fire chance) -> SectionEffects.FireRoll: 0 in a blast of a magazine. Returns how many were patched.</summary>
+        static int PatchFireRoll(List<CodeInstruction> list)
+        {
+            var hook = typeof(SectionEffects).GetMethod("FireRoll", BindingFlags.Static | BindingFlags.Public);
+            int n = 0;
+            for (int i = 2; i < list.Count; i++)
+            {
+                var mi = list[i].operand as MethodInfo;
+                if (mi == null || mi.Name != "Next" || mi.GetParameters().Length != 2 || (list[i].opcode != OpCodes.Callvirt && list[i].opcode != OpCodes.Call)) continue;
+                if (list[i - 2].opcode != OpCodes.Ldc_I4_0) continue;
+                bool is101 = (list[i - 1].opcode == OpCodes.Ldc_I4_S && list[i - 1].operand is sbyte && (sbyte)list[i - 1].operand == 101) || (list[i - 1].opcode == OpCodes.Ldc_I4 && list[i - 1].operand is int && (int)list[i - 1].operand == 101);
+                if (!is101) continue;
+                list[i].opcode = OpCodes.Call; list[i].operand = hook; n++;
+            }
+            return n;
+        }
+
+        /// <summary>The first "Utils.RandomFloat(0.6f, 0.9f)" of ProcessCompartmentHit (the damage of a compartment other than the hit one) -> SectionEffects.NeighbourRoll.</summary>
+        static int PatchNeighbourShare(List<CodeInstruction> list)
+        {
+            for (int i = 2; i < list.Count; i++)
+            {
+                var mi = list[i].operand as MethodInfo;
+                if (mi == null || mi.Name != "RandomFloat" || list[i].opcode != OpCodes.Call) continue;
+                if (list[i - 2].opcode != OpCodes.Ldc_R4 || !(list[i - 2].operand is float) || Math.Abs((float)list[i - 2].operand - 0.6f) > 1e-6f) continue;
+                if (list[i - 1].opcode != OpCodes.Ldc_R4 || !(list[i - 1].operand is float) || Math.Abs((float)list[i - 1].operand - 0.9f) > 1e-6f) continue;
+                SectionEffects.SetRandom((Func<float, float, float>)Delegate.CreateDelegate(typeof(Func<float, float, float>), mi));
+                list[i].operand = typeof(SectionEffects).GetMethod("NeighbourRoll", BindingFlags.Static | BindingFlags.Public);
+                return 1;
+            }
+            return 0;
+        }
+
+        /// <summary>
+        /// In OnHitUnit "if (!item2.IsDestroyed) item2.AddDamage(num19)": before the check a call SectionEffects.HitDisabledHook(item2, num19) is put
+        /// (the game does not damage a destroyed system, so a hit on a disabled magazine never reaches AddDamage).
+        /// </summary>
+        static bool IsLoadLocal(CodeInstruction c) { var o = c.opcode; return o == OpCodes.Ldloc || o == OpCodes.Ldloc_S || o == OpCodes.Ldloc_0 || o == OpCodes.Ldloc_1 || o == OpCodes.Ldloc_2 || o == OpCodes.Ldloc_3; }
+
+        /// <summary>BaseSystem.CheckSystemExplosion: "Utils.RandomFloat(0.2f, 2f)" (the wait before the explosion) -> SectionEffects.ExplodeDelay.</summary>
+        static IEnumerable<CodeInstruction> ExplodeDelayTranspiler(IEnumerable<CodeInstruction> instructions)
+        {
+            var list = new List<CodeInstruction>(instructions);
+            int n = 0;
+            for (int i = 2; i < list.Count; i++)
+            {
+                var mi = list[i].operand as MethodInfo;
+                if (mi == null || mi.Name != "RandomFloat" || list[i].opcode != OpCodes.Call) continue;
+                if (list[i - 2].opcode != OpCodes.Ldc_R4 || !(list[i - 2].operand is float) || Math.Abs((float)list[i - 2].operand - 0.2f) > 1e-6f) continue;
+                if (list[i - 1].opcode != OpCodes.Ldc_R4 || !(list[i - 1].operand is float) || Math.Abs((float)list[i - 1].operand - 2f) > 1e-6f) continue;
+                SectionEffects.SetRandom((Func<float, float, float>)Delegate.CreateDelegate(typeof(Func<float, float, float>), mi));
+                list[i].operand = typeof(SectionEffects).GetMethod("ExplodeDelay", BindingFlags.Static | BindingFlags.Public);
+                n++;
+            }
+            if (n != 1) Warn("BaseSystem.CheckSystemExplosion: " + n + " explosion delays patched, 1 expected (game updated?): a magazine does not go up at once.");
+            Trace("CheckSystemExplosion: " + n + " explosion delay patched");
+            return list;
+        }
+
+        static int PatchDisabledHit(List<CodeInstruction> list)
+        {
+            var hook = typeof(SectionEffects).GetMethod("HitDisabledHook", BindingFlags.Static | BindingFlags.Public);
+            for (int k = 2; k < list.Count; k++)
+            {
+                var add = list[k].operand as MethodInfo;
+                if (add == null || add.Name != "AddDamage" || add.DeclaringType == null || add.DeclaringType.Name != "BaseSystem") continue;
+                var dmg = list[k - 1]; var sys = list[k - 2];
+                if (!IsLoadLocal(dmg) || !IsLoadLocal(sys)) continue;
+                for (int c = k - 3; c >= Math.Max(1, k - 24); c--)
+                {
+                    var g = list[c].operand as MethodInfo;
+                    if (g == null || g.Name != "get_IsDestroyed" || g.DeclaringType == null || g.DeclaringType.Name != "BaseSystem" || !IsLoadLocal(list[c - 1])) continue;
+                    var first = new CodeInstruction(list[c - 1].opcode, list[c - 1].operand);
+                    first.MoveLabelsFrom(list[c - 1]);
+                    first.MoveBlocksFrom(list[c - 1]);
+                    list.Insert(c - 1, first);
+                    list.Insert(c, new CodeInstruction(dmg.opcode, dmg.operand));
+                    list.Insert(c + 1, new CodeInstruction(OpCodes.Call, hook));
+                    return 1;
+                }
+            }
+            return 0;
+        }
+
         static IEnumerable<CodeInstruction> OnHitUnitTranspiler(IEnumerable<CodeInstruction> instructions)
         {
             var list = new List<CodeInstruction>(instructions);
@@ -1896,6 +2036,12 @@ namespace AlternativeDamageModel
             }
             if (inc != 3) Warn("Blastzone.OnHitUnit: " + inc + " incendiary fires patched, 3 expected (game updated?).");
             Trace("OnHitUnit: " + inc + " incendiary fires patched");
+            int nRoll = PatchFireRoll(list);
+            if (nRoll != 1) Warn("Blastzone.OnHitUnit: " + nRoll + " fire rolls patched, 1 expected (game updated?): a magazine blast does not always set the hit compartment on fire.");
+            Trace("OnHitUnit: " + nRoll + " fire roll patched");
+            int nDis = PatchDisabledHit(list);
+            if (nDis != 1) Warn("Blastzone.OnHitUnit: " + nDis + " system damage sites patched, 1 expected (game updated?): hits do not roll the explosion of a disabled magazine.");
+            Trace("OnHitUnit: " + nDis + " system damage site patched");
             var m = typeof(AdmPlugin).GetMethod("FireIntegrity", BindingFlags.Static | BindingFlags.Public);
             int n = 0;
             for (int i = 0; i < list.Count - 1; i++)
@@ -1954,6 +2100,12 @@ namespace AlternativeDamageModel
                 i += 2;
                 if (fire) nFire++; else nFlood++;
             }
+            int nRoll = PatchFireRoll(list);
+            if (nRoll != 1) Warn("Blastzone.ProcessCompartmentHit: " + nRoll + " fire rolls patched, 1 expected (game updated?): a magazine blast does not always set the neighbouring compartments on fire.");
+            Trace("ProcessCompartmentHit: " + nRoll + " fire roll patched");
+            int nShare = PatchNeighbourShare(list);
+            if (nShare != 1) Warn("Blastzone.ProcessCompartmentHit: " + nShare + " damage shares patched, 1 expected (game updated?): Blast damage to neighbouring sections has no effect on compartments.");
+            Trace("ProcessCompartmentHit: " + nShare + " damage share patched");
             int nChance = PatchFireChance(list, true, typeof(ShellFire).GetMethod("NeighbourGame", BindingFlags.Static | BindingFlags.Public));
             if (nChance != 1) Warn("Blastzone.ProcessCompartmentHit: " + nChance + " fire chances patched, 1 expected (game updated?): the fire chance of a shell by its power does not work for the neighbouring compartments.");
             Trace("ProcessCompartmentHit: " + nChance + " fire chance patched");
@@ -2531,6 +2683,7 @@ namespace AlternativeDamageModel
 
         static void SysLoadPostfix(object __instance, object ini, string sectionName, bool isCampaignStateSave)
         {
+            SectionEffects.Loaded(__instance);
             try
             {
                 if (ini == null || _mIniReadStr == null || !SysFields(__instance) || !_pSysCurrent.CanWrite) return;
@@ -2659,9 +2812,9 @@ namespace AlternativeDamageModel
             catch (Exception e) { Trace("FireStatePostfix: " + e.Message); }
         }
 
-        static void GunHitPre(object __instance, object hitObject) { GunFire.HitPre(__instance); HitLog.HitUnitPre(__instance, hitObject); }
+        static void GunHitPre(object __instance, object hitObject) { GunFire.HitPre(__instance); HitLog.HitUnitPre(__instance, hitObject); SectionEffects.HitPre(__instance); }
         static void SysDamagePre(object __instance) { HitLog.SystemDamaged(__instance); }
-        static void GunHitPost(object __instance, object hitObject) { GunFire.HitPost(); HitLog.HitUnitPost(__instance, hitObject); }
+        static void GunHitPost(object __instance, object hitObject) { GunFire.HitPost(); HitLog.HitUnitPost(__instance, hitObject); SectionEffects.HitPost(); }
 
         static void AddFirePrefix(object __instance, ref float relativeSeverity, float relativeGrowRate, out float __state)
         {

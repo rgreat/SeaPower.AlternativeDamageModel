@@ -740,3 +740,59 @@
 740|Envelope: Tumblehome-Rümpfe
 741|bernstein: Teil ausgefallen, rot: alle, grau: abgeschaltet
 742|Färbt die Waffenschaltflächen der unteren Leiste der gewählten Einheit nach dem Zustand ihrer Waffensysteme: alles funktioniert - Spielfarbe, ein Teil dieses Typs ausgefallen - bernsteinfarben, alle ausgefallen - rot, nichts ausgefallen, aber einige von der Mission abgeschaltet oder leer - grau. Der Tooltip der Waffe färbt die Zeilen ihrer Systeme ebenso: beschädigt oder Sensoren verloren - rot, Nachladen oder Warten - bernsteinfarben, abgeschaltet, leer oder Sensoren aus - grau. Die Farben stammen aus Alternative Weapons Control; ist es installiert, zeigen die Zeilen dessen Zustände mit dessen Worten und Farben, auch bereit (grün) und im Gefecht (blau), und nach einem Pfeil das Ziel.
+743|Ein großes Feuer sprengt die Munitionskammern seiner Sektion. In einer Sektion mit Feuer über 50 % des Maximums kann jede noch nicht explodierte Munitionskammer hochgehen: Chance 0,5 % (Feuer 50 %) bis 1 % (Feuer 100 %) je 10 Sekunden, plus 0 bis 1 % je nach Zerstörung des Rumpfes der Sektion (Mittel beider Seiten). Bei Feuer 100 % und über 75 % zerstörtem Rumpf der Sektion explodieren sie sofort. Es ist die sekundäre Explosion des Systems wie im Spiel. Aus = wie im Spiel (eine Munitionskammer explodiert nur bei Treffern).
+744|Feuer und Munitionskammern
+745|Munitionskammern explodieren bei großem Feuer
+746|Feuer über 50 %, 0,5–1 % je 10 s + Rumpfschaden
+747|Ein großes Feuer sprengt die Munitionskammern seiner Sektion. In einer Sektion mit Feuer über 50 % des Maximums kann ein Wurf eine zufällige Anzahl noch nicht explodierter Munitionskammern hochgehen lassen: Chance 0,5 % (Feuer 50 %) bis 1 % (Feuer 100 %) je 10 Sekunden, plus 0 bis 1 % je nach Zerstörung des Rumpfes der Sektion (Mittel beider Seiten; 75 % zerstört = volles 1 %). Bei Feuer 100 % und über 75 % zerstörtem Rumpf der Sektion explodieren sofort alle. Es ist die sekundäre Explosion des Systems wie im Spiel. Aus = wie im Spiel (eine Munitionskammer explodiert nur bei Treffern).
+748|Auto: Fire Rate > Flooding Rate > Fires > Counterflooding > Flooding > Flooded Structure > Systems > Structure. Der am schnellsten wachsende Brand oder das Leck zuerst.
+749|Arbeitsverletzungen: Ein Trupp, der in einer Sektion arbeitet (auch beim Löschen), kann sich verletzen. Die Chance pro Minute ist die Summe aus: 20 % bei Feuer 100 % (weniger bei schwächerem), 5 % bei Wasser 100 % in der Sektion (weniger bei weniger), 5 % bei einem Leck in der Sektion, 5 % solange die Maschine des Schiffes ausgefallen ist – mal Verletzungschance. Ein verletzter Trupp verliert 10 % seiner vollen Gesundheit (mal Verletzungsstärke) und verliert nur Gesundheit, ohne Benommenheit: Er arbeitet schwächer, bei 0 stirbt er. Nur mit Trupp-Gesundheit.
+750|Multiplikator der Chance einer Arbeitsverletzung (0 = keine Verletzungen). Siehe Arbeitsverletzungen.
+751|Multiplikator der Stärke einer Arbeitsverletzung: 1 = 10 % der vollen Gesundheit des Trupps. Siehe Arbeitsverletzungen.
+752|Arbeitsverletzungen
+753|Verletzungschance
+754|Verletzungsstärke
+755|Trupps verletzen sich in brennender oder gefluteter Sektion
+756|× 10 % der vollen Gesundheit
+757|Munitionskammern explodieren. Eine Munitionskammer, die ihre gesamte Integrität verliert (durch Feuer, Wassereinbruch oder anderes), explodiert immer: Das Spiel würfelt eine Explosion nur bei einem Treffer. Außerdem lässt in einer Sektion mit Feuer über 50 % des Maximums ein Wurf pro Sektion eine zufällige Anzahl noch intakter Munitionskammern hochgehen: Chance 0,5 % (Feuer 50 %) bis 1 % (Feuer 100 %) je 10 Sekunden, plus 0 bis 1 % je nach Zerstörung des Rumpfes der Sektion (Mittel beider Seiten; 75 % zerstört = volles 1 %). Es ist die sekundäre Explosion des Systems wie im Spiel. Aus = wie im Spiel (eine Munitionskammer explodiert nur durch ihren eigenen Wurf bei einem Treffer).
+758|Munitionskammern explodieren
+759|bei Integrität 0 und bei großem Feuer (über 50 %)
+760|Die Stärke einer explodierenden Munitionskammer hängt von ihrem Inhalt ab: 30 % der Stärke aller ihrer Ladungen (Geschosse × Gefechtskopfstärke), mindestens aber die der stärksten Ladung. Je stärker die Explosion, desto größer der Explosionseffekt (mittel unter 100, groß ab 100, die Explosion des Munitionsschiffs ab 1000). Eine leere Munitionskammer explodiert nicht. Aus = feste Stärke des Moduls der Munitionskammer, wie im Spiel.
+761|Kammerexplosion nach Munition
+762|30 % der Restladungen; leer = keine Explosion
+763|Der Splash einer Sekundärexplosion (Munitionskammer, Treibstofftank, Laderaum usw.) hat eine Größe, die von der Sprengkraft abhängt, wie bei einem Gefechtskopf (Kraft 10 = 3 m Durchmesser, 30 = 8 m, 60 = 15 m, 100 = 24 m, höchstens 30 m); er beschädigt daher benachbarte Abteilungen und Systeme, je näher, desto stärker. Aus = wie im Spiel: der Splash hat keine Größe und trifft nur das, worin die Explosion stattfindet.
+764|Größe der Sekundärexplosion
+765|nach Sprengkraft; trifft die Nachbarn
+766|Debug: der 3D-Effekt, den die Schaltfläche im Debug-Tab in der Mitte des gewählten Schiffs abspielt (eine Effektklasse des Spiels oder ein einzelner Emitter), in der Größe von „Effektgröße des Magazins“.
+767|Die Größe des 3D-Explosionseffekts eines explodierenden Magazins (bei aktivierter Sprengkraft nach Munition) als Vielfaches der eigenen Größe des Effekts: 1 = unverändert, 0.5 = halb, 2 = doppelt. Im Debug-Tab lässt sich jeder Effekt am gewählten Schiff abspielen, um die Größe nach Augenmaß zu wählen.
+768|Test eines 3D-Effekts
+769|Effekt
+770|Effektgröße des Magazins
+771|in der Mitte des gewählten Schiffs
+772|× Größe der 3D-Explosion
+773|Debug: der 3D-Effekt, den die Schaltfläche im Debug-Tab in der Mitte des gewählten Schiffs abspielt (eine Effektklasse des Spiels oder ein einzelner Emitter), in der Größe von DebugEffectSize.
+774|Debug: die Größe des Effekts, den die Schaltfläche im Debug-Tab abspielt, als Vielfaches der eigenen Größe des Effekts (1 = unverändert). Eigene Einstellung; „Effektgröße des Magazins“ gilt für Magazinexplosionen.
+775|Größe
+776|× Größe des Effekts
+777|Die Stärke einer explodierenden Munitionskammer hängt von ihrem Inhalt ab: 30 % der Stärke aller ihrer Ladungen, mindestens aber die der stärksten Ladung. Ein Geschoss zählt mit seiner Gefechtskopfstärke minus 1, aber nicht weniger als 10 % davon, daher tragen kleine Geschosse (CIWS, leichte Geschütze) kaum bei. Je stärker die Explosion, desto größer der Explosionseffekt (ihn wählt Alternative Special Effects; ohne diese Mod bleibt der Effekt des Spiels). Eine leere Munitionskammer explodiert nicht. Aus = feste Stärke des Moduls der Munitionskammer, wie im Spiel.
+778|{0}, Stärke {1}
+779|Explosionsschaden an Nachbarsektionen: der Anteil (%) des Schadens einer Munitionskammerexplosion, den die Abteile und Systeme außer dem getroffenen erhalten, zusätzlich zum zufälligen Faktor 0,6–0,9 des Spiels. Welche die Explosion erreicht, bestimmt „Größe der Sekundärexplosion“. 100 = nur die Verringerung des Spiels.
+780|Feuer kann deaktivierte Munitionskammern zünden: derselbe Wurf für Munitionskammern, deren Integrität aufgebraucht ist, die aber nicht explodiert sind. Aus = Feuer berührt sie nicht.
+781|Feuer kann Munitionskammern zünden. In einer Sektion mit Feuer über 50 % des Maximums zündet ein Wurf pro Sektion eine zufällige Anzahl noch funktionierender Munitionskammern: Chance 0,5 % (Feuer 50 %) bis 1 % (Feuer 100 %) je 10 Sekunden, plus 0 bis 1 % je nach Zerstörung des Rumpfs der Sektion (Mittel beider Seiten; 75 % zerstört = volle 1 %). Die Explosion ist die sekundäre Explosion des Systems im Spiel. Aus = wie im Spiel (eine Munitionskammer explodiert nur durch ihren eigenen Wurf bei einem Treffer).
+782|Treffer können deaktivierte Munitionskammern zünden: eine deaktivierte Munitionskammer (Integrität aufgebraucht, aber nicht explodiert) wird bei jedem weiteren Treffer oder jeder Explosion in der Nähe neu gewürfelt. Chance = Explosionswahrscheinlichkeit des Moduls × „Explosionschance der Munitionskammer“ × Anteil der Integrität der ganzen Munitionskammer, den der Treffer nehmen würde (höchstens 1). Das Spiel würfelt nicht erneut.
+783|Explosionschance der Munitionskammer: wievielmal die Explosionswahrscheinlichkeit des Moduls (80 %, Waffenmunitionskammer 50 %) beim Wurf auf eine Munitionskammer multipliziert wird. 1,0 = wie im Spiel, 0 = nie, 2,0 = doppelt so wahrscheinlich. Der Schwierigkeitsversatz des Spiels und die Halbierung der Chance nach jeder Explosion auf dem Schiff bleiben.
+784|Die Stärke der Explosion einer Munitionskammer hängt davon ab, was noch darin ist: 6 × Quadratwurzel aus der Summe der Stärke aller Ladungen. Eine Granate zählt als Stärke ihres Gefechtskopfs minus 1, aber nicht weniger als 10 % davon, daher tragen kleine Granaten (CIWS, leichte Geschütze) kaum bei. Die Explosion setzt die erreichten Abteile immer in Brand: 5 % des Maximums der Sektion bei Stärke 30, 100 % ab Stärke 1000. Je stärker die Explosion, desto größer der Explosionseffekt (Alternative Special Effects wählt ihn; ohne diese Mod wird der Effekt des Spiels gezeigt). Eine leere Munitionskammer explodiert nicht. Aus = feste Stärke des Moduls und Brandchance des Spiels, wie im Spiel.
+785|Explosion der Munitionskammer
+786|Zündung der Munitionskammer
+787|Explosionsschaden an Nachbarsektionen
+788|Feuer kann deaktivierte Munitionskammern zünden
+789|Feuer kann Munitionskammern zünden
+790|Treffer können deaktivierte Munitionskammern zünden
+791|Explosionschance der Munitionskammer
+792|Munitionskammern
+793|% · zusätzlich zu 0,6–0,9 des Spiels · 100 = aus
+794|6 × √ der Restladungen; Feuer nach Stärke; leer = keine Explosion
+795|neuer Wurf bei jedem weiteren Treffer oder jeder Explosion in der Nähe
+796|Feuer über 50 % · Munitionskammern mit Restintegrität
+797|dasselbe für Kammern ohne Integrität
+798|× Wahrscheinlichkeit des Moduls · 1 = Spiel

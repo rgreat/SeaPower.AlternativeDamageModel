@@ -740,3 +740,59 @@
 740|Envelope : coques tumblehome
 741|ambre : partie inopérante, rouge : tout, gris : désactivé
 742|Colore les boutons d'armes du panneau inférieur de l'unité sélectionnée selon l'état de leurs systèmes : tout fonctionne - couleur du jeu, une partie de ce type hors service - ambre, tous hors service - rouge, aucun hors service mais certains désactivés par la mission ou vides - gris. L'infobulle de l'arme colore de même les lignes de ses systèmes : endommagé ou capteurs perdus - rouge, rechargement ou attente - ambre, désactivé, vide ou capteurs éteints - gris. Les couleurs sont celles d'Alternative Weapons Control ; s'il est installé, les lignes montrent ses états avec ses mots et ses couleurs, prêt (vert) et en engagement (bleu) compris, et la cible après une flèche.
+743|Un gros incendie fait exploser les soutes à munitions de sa section. Dans une section où le feu dépasse 50 % du maximum, chaque soute pas encore explosée peut sauter : chance de 0,5 % (feu 50 %) à 1 % (feu 100 %) par 10 secondes, plus 0 à 1 % selon la destruction de la coque de la section (moyenne des deux bords). À feu 100 % et coque de la section détruite à plus de 75 %, elles sautent immédiatement. C'est l'explosion secondaire du système, comme dans le jeu. Désactivé = comme dans le jeu (une soute n'explose que si elle est touchée).
+744|Feu et soutes
+745|Les soutes explosent lors d'un gros incendie
+746|feu au-dessus de 50 %, 0,5–1 % par 10 s + dégâts de coque
+747|Un gros incendie fait exploser les soutes à munitions de sa section. Dans une section où le feu dépasse 50 % du maximum, un tirage peut faire sauter un nombre aléatoire de soutes pas encore explosées : chance de 0,5 % (feu 50 %) à 1 % (feu 100 %) par 10 secondes, plus 0 à 1 % selon la destruction de la coque de la section (moyenne des deux bords ; 75 % détruite = le 1 % complet). À feu 100 % et coque de la section détruite à plus de 75 %, toutes sautent immédiatement. C'est l'explosion secondaire du système, comme dans le jeu. Désactivé = comme dans le jeu (une soute n'explose que si elle est touchée).
+748|Auto : Fire Rate > Flooding Rate > Fires > Counterflooding > Flooding > Flooded Structure > Systems > Structure. L'incendie ou la voie d'eau qui croît le plus vite d'abord.
+749|Blessures au travail : une équipe qui travaille dans une section (même pour éteindre l'incendie) peut se blesser. La chance par minute est la somme de : 20 % à feu 100 % (moins si plus faible), 5 % à eau 100 % dans la section (moins si moins), 5 % si une voie d'eau fuit dans la section, 5 % tant que le moteur du navire est hors service, multipliée par Chance de blessure. Une équipe blessée perd 10 % de sa santé totale (× Force de blessure) et ne fait que perdre de la santé, sans être assommée : elle travaille moins bien et meurt à 0. Seulement avec Santé des équipes.
+750|Multiplicateur de la chance de blessure au travail (0 = aucune blessure). Voir Blessures au travail.
+751|Multiplicateur de la force d'une blessure au travail : 1 = 10 % de la santé totale de l'équipe. Voir Blessures au travail.
+752|Blessures au travail
+753|Chance de blessure
+754|Force de blessure
+755|les équipes se blessent dans une section en feu ou inondée
+756|× 10 % de la santé totale
+757|Les soutes à munitions explosent. Une soute qui perd toute son intégrité (par le feu, l'inondation ou autre) explose toujours : le jeu ne tire l'explosion que lorsqu'une soute est touchée. De plus, dans une section où le feu dépasse 50 % du maximum, un tirage par section fait sauter un nombre aléatoire de soutes encore intactes : chance de 0,5 % (feu 50 %) à 1 % (feu 100 %) par 10 secondes, plus 0 à 1 % selon la destruction de la coque de la section (moyenne des deux bords ; 75 % détruite = le 1 % complet). C'est l'explosion secondaire du système, comme dans le jeu. Désactivé = comme dans le jeu (une soute n'explose que par son propre tirage quand elle est touchée).
+758|Les soutes explosent
+759|à intégrité 0 et lors d'un gros incendie (plus de 50 %)
+760|La force de l'explosion d'une soute dépend de ce qu'il y reste : 30 % de la puissance de toutes ses charges (projectiles × puissance de l'ogive), mais pas moins que la charge la plus forte. Plus l'explosion est forte, plus l'effet est grand (moyen sous 100, grand dès 100, l'explosion du navire de munitions dès 1000). Une soute vide n'explose pas. Désactivé = la force fixe du module de la soute, comme dans le jeu.
+761|Explosion de soute selon munitions
+762|30 % des charges restantes ; vide = pas d'explosion
+763|L'éclat d'une explosion secondaire (soute, réservoir de carburant, cale de cargaison, etc.) a une taille qui dépend de la puissance de l'explosion, comme celle d'une charge (puissance 10 = 3 m de diamètre, 30 = 8 m, 60 = 15 m, 100 = 24 m, jusqu'à 30 m) ; il endommage donc les compartiments et systèmes voisins, d'autant plus qu'ils sont proches. Désactivé = comme dans le jeu : l'éclat n'a pas de taille et n'atteint que ce qui contient l'explosion.
+764|Taille de l'explosion secondaire
+765|selon la puissance ; touche les voisins
+766|Débogage : l'effet 3D que le bouton de l'onglet Debug joue au centre du navire sélectionné (une classe d'effets du jeu ou un émetteur seul), à la taille de « Taille de l'effet de soute ».
+767|La taille de l'effet 3D d'explosion d'une soute qui explose (avec la puissance selon les munitions activée), en multiple de la taille propre de l'effet : 1 = tel quel, 0.5 = moitié, 2 = double. L'onglet Debug peut jouer n'importe quel effet sur le navire sélectionné pour choisir la taille à l'œil.
+768|Test d'un effet 3D
+769|Effet
+770|Taille de l'effet de soute
+771|au centre du navire sélectionné
+772|× taille de l'explosion 3D
+773|Débogage : l'effet 3D que le bouton de l'onglet Debug joue au centre du navire sélectionné (une classe d'effets du jeu ou un émetteur seul), à la taille de DebugEffectSize.
+774|Débogage : la taille de l'effet que joue le bouton de l'onglet Debug, en multiple de la taille propre de l'effet (1 = tel quel). Réglage propre ; « Taille de l'effet de soute » concerne les explosions de soutes.
+775|Taille
+776|× taille de l'effet
+777|La force de l'explosion d'une soute dépend de ce qu'il y reste : 30 % de la puissance de toutes ses charges, mais pas moins que la charge la plus forte. Un projectile compte pour la puissance de son ogive moins 1, mais pas moins de 10 % de celle-ci : les petits projectiles (CIWS, canons légers) n'ajoutent presque rien. Plus l'explosion est forte, plus l'effet est grand (c'est Alternative Special Effects qui le choisit ; sans ce mod, l'effet du jeu est affiché). Une soute vide n'explose pas. Désactivé = la force fixe du module de la soute, comme dans le jeu.
+778|{0}, puissance {1}
+779|Dégâts de l'explosion aux sections voisines : la part (%) des dégâts de l'explosion d'une soute que reçoivent les compartiments et systèmes autres que celui touché, en plus du facteur aléatoire 0,6–0,9 du jeu. « Taille de l'explosion secondaire » décide lesquels l'explosion atteint. 100 = seulement la réduction du jeu.
+780|Le feu peut déclencher les soutes hors service : le même tirage pour les soutes dont l'intégrité est épuisée mais qui n'ont pas explosé. Désactivé = le feu ne les touche pas.
+781|Le feu peut déclencher les soutes. Dans une section dont le feu dépasse 50 % du maximum, un tirage par section déclenche un nombre aléatoire de soutes encore en état : chance de 0,5 % (feu 50 %) à 1 % (feu 100 %) par 10 secondes, plus 0 à 1 % selon la destruction de la coque de la section (moyenne des deux côtés ; 75 % détruit = le 1 % complet). L'explosion est l'explosion secondaire du système du jeu lui-même. Désactivé = comme dans le jeu (une soute n'explose que par son propre tirage lorsqu'elle est touchée).
+782|Les coups peuvent déclencher les soutes hors service : une soute hors service (intégrité épuisée, mais pas explosée) est retirée à chaque coup ou explosion proche suivant. Chance = probabilité d'explosion du module × « Chance d'explosion de soute » × la part de l'intégrité de la soute entière que le coup prendrait (au plus 1). Le jeu ne retire pas.
+783|Chance d'explosion de soute : combien de fois la probabilité d'explosion du module (80 %, soute d'armes 50 %) est multipliée lors du tirage sur une soute. 1,0 = comme dans le jeu, 0 = jamais, 2,0 = deux fois plus probable. Le décalage de difficulté du jeu et sa division par deux de la chance après chaque explosion sur le navire restent.
+784|La puissance de l'explosion d'une soute dépend de ce qu'il y reste : 6 × la racine carrée de la somme de la puissance de toutes ses charges. Un projectile compte pour la puissance de sa charge moins 1, mais pas moins de 10 % de celle-ci, donc les petits projectiles (CIWS, canons légers) apportent peu. L'explosion enflamme toujours les compartiments qu'elle atteint : 5 % du maximum de la section à la puissance 30, 100 % à partir de 1000. Plus l'explosion est forte, plus l'effet d'explosion est grand (Alternative Special Effects le choisit ; sans ce mod, l'effet du jeu est montré). Une soute vide n'explose pas. Désactivé = puissance fixe du module et chance d'incendie du jeu, comme dans le jeu.
+785|Souffle de la soute
+786|Explosion de la soute
+787|Dégâts de l'explosion aux sections voisines
+788|Le feu peut déclencher les soutes hors service
+789|Le feu peut déclencher les soutes
+790|Les coups peuvent déclencher les soutes hors service
+791|Chance d'explosion de soute
+792|Soutes
+793|% · en plus du 0,6–0,9 du jeu · 100 = désactivé
+794|6 × √ des charges restantes ; feu selon la puissance ; vide = pas d'explosion
+795|nouveau tirage à chaque coup ou explosion proche suivant
+796|feu au-dessus de 50 % · soutes avec intégrité restante
+797|idem pour celles sans intégrité
+798|× probabilité du module · 1 = jeu

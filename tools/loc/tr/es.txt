@@ -740,3 +740,59 @@
 740|Envelope: cascos tumblehome
 741|ámbar: parte inoperativa, rojo: todo, gris: desactivado
 742|Colorea los botones de armas del panel inferior de la unidad seleccionada según el estado de sus sistemas: todo funciona - color del juego, parte de ese tipo inoperativa - ámbar, todos inoperativos - rojo, ninguno inoperativo pero alguno desactivado por la misión o vacío - gris. La descripción emergente del arma colorea igual las líneas de sus sistemas: dañado o sensores perdidos - rojo, recarga o espera - ámbar, desactivado, vacío o sensores apagados - gris. Los colores son los de Alternative Weapons Control; si está instalado, las líneas muestran sus estados con sus palabras y colores, también listo (verde) y atacando (azul), y el blanco tras una flecha.
+743|Un incendio grande hace estallar los pañoles de munición de su sección. En una sección con fuego superior al 50 % del máximo, cada pañol que aún no ha explotado puede estallar: probabilidad de 0,5 % (fuego 50 %) a 1 % (fuego 100 %) cada 10 segundos, más 0–1 % según la destrucción del casco de la sección (media de ambos lados). Con fuego al 100 % y casco de la sección destruido en más del 75 %, estallan de inmediato. Es la explosión secundaria del sistema, como en el juego. Desactivado = como en el juego (un pañol solo explota si lo alcanzan).
+744|Fuego y pañoles
+745|Los pañoles explotan con un incendio grande
+746|fuego sobre 50 %, 0,5–1 % cada 10 s + daño al casco
+747|Un incendio grande hace estallar los pañoles de munición de su sección. En una sección con fuego superior al 50 % del máximo, una tirada puede hacer estallar un número aleatorio de pañoles aún no explotados: probabilidad de 0,5 % (fuego 50 %) a 1 % (fuego 100 %) cada 10 segundos, más 0–1 % según la destrucción del casco de la sección (media de ambos lados; 75 % destruido = el 1 % completo). Con fuego al 100 % y casco de la sección destruido en más del 75 %, estallan todos de inmediato. Es la explosión secundaria del sistema, como en el juego. Desactivado = como en el juego (un pañol solo explota si lo alcanzan).
+748|Auto: Fire Rate > Flooding Rate > Fires > Counterflooding > Flooding > Flooded Structure > Systems > Structure. Primero el incendio o la vía de agua que crece más rápido.
+749|Lesiones en el trabajo: un equipo que trabaja en una sección (también apagando el fuego) puede lesionarse. La probabilidad por minuto es la suma de: 20 % con fuego al 100 % (menos con menos fuego), 5 % con agua al 100 % en la sección (menos con menos agua), 5 % si hay una vía de agua en la sección, 5 % mientras el motor del buque esté fuera de servicio, multiplicada por Probabilidad de lesión. Un equipo lesionado pierde el 10 % de su salud total (por Fuerza de lesión) y solo pierde salud, sin aturdimiento: trabaja peor y muere al llegar a 0. Solo con Salud de los equipos.
+750|Multiplicador de la probabilidad de lesión en el trabajo (0 = sin lesiones). Véase Lesiones en el trabajo.
+751|Multiplicador de la fuerza de una lesión en el trabajo: 1 = 10 % de la salud total del equipo. Véase Lesiones en el trabajo.
+752|Lesiones en el trabajo
+753|Probabilidad de lesión
+754|Fuerza de lesión
+755|los equipos se lesionan en una sección en llamas o inundada
+756|× 10 % de la salud total
+757|Los pañoles de munición explotan. Un pañol que pierde toda su integridad (por fuego, inundación o cualquier causa) siempre explota: el juego solo tira la explosión cuando el pañol recibe un impacto. Además, en una sección con fuego superior al 50 % del máximo, una tirada por sección hace estallar un número aleatorio de pañoles aún intactos: probabilidad de 0,5 % (fuego 50 %) a 1 % (fuego 100 %) cada 10 segundos, más 0–1 % según la destrucción del casco de la sección (media de ambos lados; 75 % destruido = el 1 % completo). Es la explosión secundaria del sistema, como en el juego. Desactivado = como en el juego (un pañol solo explota por su propia tirada al ser alcanzado).
+758|Los pañoles explotan
+759|con integridad 0 y con un gran incendio (más del 50 %)
+760|La fuerza de la explosión de un pañol depende de lo que le queda: el 30 % de la potencia de todas sus cargas (proyectiles × potencia de la cabeza), pero no menos que la carga más fuerte. Cuanto mayor la explosión, mayor el efecto (medio por debajo de 100, grande desde 100, la explosión del buque de munición desde 1000). Un pañol vacío no explota. Desactivado = la fuerza fija del módulo del pañol, como en el juego.
+761|Explosión del pañol según munición
+762|30 % de las cargas restantes; vacío = sin explosión
+763|La onda de una explosión secundaria (un pañol, un tanque de combustible, una bodega de carga, etc.) tiene un tamaño que depende de la potencia de la explosión, como el de una ojiva (potencia 10 = 3 m de diámetro, 30 = 8 m, 60 = 15 m, 100 = 24 m, hasta 30 m), así que daña los compartimentos y sistemas vecinos, más cuanto más cerca. Desactivado = como en el juego: la onda no tiene tamaño y solo daña lo que contiene la explosión.
+764|Tamaño de la explosión secundaria
+765|según la potencia; daña a los vecinos
+766|Depuración: el efecto 3D que el botón de la pestaña Debug reproduce en el centro del barco seleccionado (una clase de efectos del juego o un emisor suelto), con el tamaño de «Tamaño del efecto del pañol».
+767|El tamaño del efecto 3D de explosión de un pañol que estalla (con la potencia por munición activada) como múltiplo del tamaño propio del efecto: 1 = tal cual, 0.5 = la mitad, 2 = el doble. La pestaña Debug puede reproducir cualquier efecto en el barco seleccionado para elegir el tamaño a ojo.
+768|Prueba de un efecto 3D
+769|Efecto
+770|Tamaño del efecto del pañol
+771|en el centro del barco seleccionado
+772|× tamaño de la explosión 3D
+773|Depuración: el efecto 3D que el botón de la pestaña Debug reproduce en el centro del barco seleccionado (una clase de efectos del juego o un emisor suelto), con el tamaño de DebugEffectSize.
+774|Depuración: el tamaño del efecto que reproduce el botón de la pestaña Debug, como múltiplo del tamaño propio del efecto (1 = tal cual). Ajuste propio; «Tamaño del efecto del pañol» es para las explosiones de pañoles.
+775|Tamaño
+776|× tamaño del efecto
+777|La fuerza de la explosión de un pañol depende de lo que le queda: el 30 % de la potencia de todas sus cargas, pero no menos que la carga más fuerte. Un proyectil cuenta como la potencia de su cabeza menos 1, pero no menos del 10 % de ella, así que los proyectiles pequeños (CIWS, cañones ligeros) aportan poco. Cuanto mayor la explosión, mayor el efecto (lo elige Alternative Special Effects; sin ese mod se muestra el efecto del juego). Un pañol vacío no explota. Desactivado = la fuerza fija del módulo del pañol, como en el juego.
+778|{0}, potencia {1}
+779|Daño de la explosión a secciones vecinas: la parte (%) del daño de la explosión de un pañol que reciben los compartimentos y sistemas distintos del alcanzado, además del factor aleatorio 0,6–0,9 del juego. Cuáles alcanza la explosión lo decide «Tamaño de la explosión secundaria». 100 = solo la reducción del juego.
+780|El fuego puede hacer estallar pañoles inutilizados: la misma tirada para los pañoles cuya integridad se ha agotado pero no han explotado. Desactivado = el fuego no los toca.
+781|El fuego puede hacer estallar pañoles. En una sección con fuego superior al 50 % del máximo, una tirada por sección hace estallar un número aleatorio de pañoles que aún funcionan: probabilidad de 0,5 % (fuego 50 %) a 1 % (fuego 100 %) cada 10 segundos, más de 0 a 1 % según la destrucción del casco de la sección (media de ambos lados; 75 % destruido = el 1 % completo). La explosión es la explosión secundaria del sistema del propio juego. Desactivado = como en el juego (un pañol solo explota por su propia tirada al ser alcanzado).
+782|Los impactos pueden hacer estallar pañoles inutilizados: un pañol inutilizado (integridad agotada, pero sin explotar) se tira de nuevo en cada impacto o explosión cercana siguiente. Probabilidad = probabilidad de explosión del módulo × «Probabilidad de explosión del pañol» × la parte de la integridad del pañol entero que quitaría el impacto (como máximo 1). El juego no vuelve a tirar.
+783|Probabilidad de explosión del pañol: cuántas veces se multiplica la probabilidad de explosión del módulo (80 %, pañol de armas 50 %) al tirar por un pañol. 1,0 = como en el juego, 0 = nunca, 2,0 = el doble de probable. El desplazamiento por dificultad del juego y su reducción a la mitad tras cada explosión en el barco se mantienen.
+784|La fuerza de la explosión de un pañol depende de lo que queda en él: 6 × la raíz cuadrada de la suma de la fuerza de todas sus cargas. Un proyectil cuenta como la fuerza de su cabeza menos 1, pero no menos del 10 % de ella, así que los proyectiles pequeños (CIWS, cañones ligeros) aportan poco. La explosión siempre incendia los compartimentos que alcanza: 5 % del máximo de la sección con fuerza 30, 100 % con fuerza 1000 o más. Cuanto más fuerte es la explosión, mayor es el efecto de explosión (lo elige Alternative Special Effects; sin ese mod se muestra el efecto del juego). Un pañol vacío no explota. Desactivado = fuerza fija del módulo y probabilidad de incendio del juego, como en el juego.
+785|Explosión del pañol (onda)
+786|Estallido del pañol
+787|Daño de la explosión a secciones vecinas
+788|El fuego puede hacer estallar pañoles inutilizados
+789|El fuego puede hacer estallar pañoles
+790|Los impactos pueden hacer estallar pañoles inutilizados
+791|Probabilidad de explosión del pañol
+792|Pañoles
+793|% · además de 0,6–0,9 del juego · 100 = desactivado
+794|6 × √ de las cargas restantes; fuego según fuerza; vacío = sin explosión
+795|nueva tirada en cada impacto o explosión cercana siguiente
+796|fuego superior al 50 % · pañoles con integridad restante
+797|lo mismo para los de integridad agotada
+798|× probabilidad del módulo · 1 = juego

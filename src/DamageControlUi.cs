@@ -762,7 +762,7 @@ namespace AlternativeDamageModel
         static readonly string[] PriorityKeys = { "damagecontrolauto", "damagecontrolfire", "damagecontrolflood" };   // the game's own names
         static readonly string[] PriorityTips =
         {
-            "Auto: Flooding Rate > Fire Rate > Fires > Counterflooding > Flooding > Flooded Structure > Systems > Structure. The fastest growing fire or leak first.",
+            "Auto: Fire Rate > Flooding Rate > Fires > Counterflooding > Flooding > Flooded Structure > Systems > Structure. The fastest growing fire or leak first.",
             "Fire first: Fire Rate > Fires > Flooding Rate > Counterflooding > Flooding > Flooded Structure > Systems > Structure. Auto DC sends free teams to the worst fire first.",
             "Flooding first: Flooding Rate > Counterflooding > Flooding > Fire Rate > Fires > Flooded Structure > Systems > Structure. Auto DC sends free teams to leaks, then to water.",
         };
@@ -1015,7 +1015,7 @@ namespace AlternativeDamageModel
         // the order of the work by the ship's DC Priority, with the bit of DcAuto.Avail that says damage control has such work now
         static readonly string[][] OrderNames =
         {
-            new[] { "Flooding Rate", "Fire Rate", "Fires", "Counterflooding", "Flooding", "Flooded Structure", "Systems", "Structure" },
+            new[] { "Fire Rate", "Flooding Rate", "Fires", "Counterflooding", "Flooding", "Flooded Structure", "Systems", "Structure" },
             new[] { "Fire Rate", "Fires", "Flooding Rate", "Counterflooding", "Flooding", "Flooded Structure", "Systems", "Structure" },
             new[] { "Flooding Rate", "Counterflooding", "Flooding", "Fire Rate", "Fires", "Flooded Structure", "Systems", "Structure" },
         };

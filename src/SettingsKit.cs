@@ -826,10 +826,23 @@ namespace Rgreat.Kit
                 box.LostFocus += (o, e) => typed();
                 box.KeyDown += (o, e) => { if (e.Key == Key.Return) { typed(); e.Handled = true; } };
             }
+            // a button pressed while the number is still being typed does not take the focus away: the button takes the typed value first (CommitPending)
+            box.GotFocus += (o, e) => PendingTyped = typed;
+            box.LostFocus += (o, e) => { if (ReferenceEquals(PendingTyped, typed)) PendingTyped = null; };
             sp.Children.Add(minus); sp.Children.Add(box); sp.Children.Add(plus);
             if (!string.IsNullOrEmpty(unit)) { var u = Text(unit, WinStyle.Dim, 12f); u.Margin = new Thickness(8f, 0f, 0f, 0f); sp.Children.Add(u); }
             refresh = () => box.Text = shown();
             return sp;
+        }
+
+        static Action PendingTyped;   // the number box being typed in
+
+        /// <summary>Takes the number typed in the box that has the focus (a button that works on the settings calls it first).</summary>
+        public static void CommitPending()
+        {
+            var a = PendingTyped;
+            if (a == null) return;
+            try { a(); } catch { }
         }
 
         /// <summary>A check box. on: the value; click: the user changed it.</summary>

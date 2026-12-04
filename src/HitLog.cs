@@ -217,7 +217,18 @@ namespace AlternativeDamageModel
         static string _exploding; static object _explodingComps; static bool _explodingLogged;
         static PropertyInfo _pSysName; static FieldInfo _fSysBase, _fSysLists;
 
-        static object ShipCompsOf(object system)
+        /// <summary>The power of the explosion that is going off (the magazine's own, when Magazine blast by ammunition has set it).</summary>
+        static string BlastPower(object system)
+        {
+            try
+            {
+                var f = ReserveHits.Field(system.GetType(), "_explosionPower");
+                return f == null ? "?" : Convert.ToSingle(f.GetValue(system), CultureInfo.InvariantCulture).ToString("0.#", CultureInfo.InvariantCulture);
+            }
+            catch { return "?"; }
+        }
+
+        internal static object ShipCompsOf(object system)
         {
             try
             {
@@ -245,7 +256,7 @@ namespace AlternativeDamageModel
         /// <summary>Prefix of BaseSystem.ExplodeSystem.</summary>
         public static void ExplodePre(object system)
         {
-            try { _exploding = SystemName(system); _explodingComps = ShipCompsOf(system); _explodingLogged = false; }
+            try { SectionEffects.MarkExploded(system); _exploding = Loc.F("{0}, power {1}", SystemName(system), BlastPower(system)); _explodingComps = ShipCompsOf(system); _explodingLogged = false; }
             catch (Exception e) { _exploding = null; Trace("HitLog.ExplodePre: " + e.Message); }
         }
 

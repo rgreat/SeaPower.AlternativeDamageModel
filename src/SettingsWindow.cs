@@ -39,10 +39,10 @@ namespace AlternativeDamageModel
 
         const string TUi = "User Interface", TGen = "Damage Model", TDbg = "Debug";
         const string TFx = "Sinking";
-        // the pages (Field.Tab); the strip shows them grouped: "Damage Model" has the pages General, Hull, Systems, Fire, Flooding, Collisions (a second row of buttons)
-        static readonly string[] Tabs = { TUi, TFx, TGen, "Hull", "Systems", "Fire", "Flooding", "Collisions", "DC Teams", TDbg };
+        // the pages (Field.Tab); the strip shows them grouped: "Damage Model" has the pages General, Hull, Systems, Fire, Flooding, Magazines, Collisions (a second row of buttons)
+        static readonly string[] Tabs = { TUi, TFx, TGen, "Hull", "Systems", "Fire", "Flooding", "Magazines", "Collisions", "DC Teams", TDbg };
         static readonly string[] TopNames = { TUi, TFx, "Damage Model", "DC Teams", TDbg };
-        static readonly string[][] Top = { new[] { TUi }, new[] { TFx }, new[] { TGen, "Hull", "Systems", "Fire", "Flooding", "Collisions" }, new[] { "DC Teams" }, new[] { TDbg } };
+        static readonly string[][] Top = { new[] { TUi }, new[] { TFx }, new[] { TGen, "Hull", "Systems", "Fire", "Flooding", "Magazines", "Collisions" }, new[] { "DC Teams" }, new[] { TDbg } };
         static readonly int[] _lastPage = { 0, 0, 0, 0, 0 };   // the page of each group shown last (a click on the group comes back to it)
         static int GroupOf(int tab) { for (int g = 0; g < Top.Length; g++) if (Array.IndexOf(Top[g], Tabs[tab]) >= 0) return g; return 0; }
         static bool PageShown(string page, bool adm) { return adm || !ModelTab(page); }
@@ -177,6 +177,9 @@ namespace AlternativeDamageModel
             Add(DC, "Health", "DamageControlTeams/TeamHealth", "Max health", "× (1-100 by displacement)", Kind.Number, 0.1f, 0f, 20f);
             Add(DC, "Health", "DamageControlTeams/HealthRegen", "Recovery speed in reserve", "% health per second", Kind.Number, 0.1f, 0f, 20f);
             Add(DC, "Health", "DamageControlTeams/FireWound", "Fire wounds", "% per second at fire 100%", Kind.Number, 0.1f, 0f, 20f);
+            Add(DC, "Health", "DamageControlTeams/WorkInjuries", "Injuries at work", "teams get hurt in a burning or flooded section", Kind.Bool, 0, 0, 0);
+            Add(DC, "Health", "DamageControlTeams/WorkInjuryChance", "Injury chance", "× chance", Kind.Number, 0.1f, 0f, 10f);
+            Add(DC, "Health", "DamageControlTeams/WorkInjuryPower", "Injury strength", "× 10% of full health", Kind.Number, 0.1f, 0f, 10f);
             Add(DC, "Weapon hits", "DamageControlTeams/WoundsAnyIntegrity", "Wounds at any hull integrity", "not only under 50%", Kind.Bool, 0, 0, 0);
             Add(DC, "Weapon hits", "DamageControlTeams/WoundChance", "Wound chance", "× chance", Kind.Number, 0.1f, 0f, 10f);
             Add(DC, "Weapon hits", "DamageControlTeams/HitWound", "Wound strength", "× warhead power", Kind.Number, 0.1f, 0f, 20f);
@@ -203,6 +206,14 @@ namespace AlternativeDamageModel
             Add(S, "Fire and leaks", "FireAndFlooding/FireReopenLimit", "Reopened up to", "% of the largest leak", Kind.Number, 5f, 0f, 100f);
             Add(S, "Full flooding", "FireAndFlooding/FullFloodSystems", "Systems out of order", "no repair while flooded", Kind.Bool, 0, 0, 0);
             Add(S, "Full flooding", "FireAndFlooding/FullFloodFireDecay", "Fire put out by water", "% a second · 0 = off", Kind.Number, 1f, 0f, 100f);
+            const string M = "Magazines";
+            Add(M, "Magazine explosion", "FireAndFlooding/MagazineExplosion", "Fire could set off magazines", "fire over 50% · magazines with integrity left", Kind.Bool, 0, 0, 0);
+            Add(M, "Magazine explosion", "FireAndFlooding/MagazineFireDisabled", "Fire could set off disabled magazines", "the same for those with integrity gone", Kind.Bool, 0, 0, 0);
+            Add(M, "Magazine explosion", "FireAndFlooding/MagazineHitDisabled", "Hits could set off disabled magazines", "a new roll at every next hit or blast", Kind.Bool, 0, 0, 0);
+            Add(M, "Magazine explosion", "FireAndFlooding/MagazineExplosionChance", "Magazine explosion chance", "× the module's probability · 1 = game", Kind.Number, 0.1f, 0f, 2f);
+            Add(M, "Magazine blast", "FireAndFlooding/MagazineBlastByAmmo", "Magazine blast by ammunition", "6 × √ of the charges left; fire by power; empty = no blast", Kind.Bool, 0, 0, 0);
+            Add(M, "Magazine blast", "FireAndFlooding/SecondaryBlastSize", "Secondary blast size", "by the power of the blast; hurts the neighbours", Kind.Bool, 0, 0, 0);
+            Add(M, "Magazine blast", "FireAndFlooding/BlastNeighbourDamage", "Blast damage to neighbouring sections", "% · on top of the game's 0.6–0.9 · 100 = off", Kind.Number, 5f, 0f, 100f);
             Add(TFx, "Sinking and wreck", "Effects/KeepCentreOfMass", "Keep centre of mass", "when sinking starts (the game resets it)", Kind.Bool, 0, 0, 0, true);
             Add(TFx, "Sinking and wreck", "Effects/WreckDragFactor", "Wreck drag", "× the game's resistance to the horizontal movement of a destroyed ship", Kind.Number, 0.5f, 0f, 20f, true);
         }
@@ -648,9 +659,9 @@ namespace AlternativeDamageModel
 
         static bool ModOnly(string key)
         {
-            return key.StartsWith("FireAndFlooding/Unattended", StringComparison.Ordinal) || key == "FireAndFlooding/FireReopenLimit" || key == "FireAndFlooding/SmallShipSpeedUp" || key == "FireAndFlooding/BlockedHitFireChance" || key == "FireAndFlooding/GunFireSeverity" || key == "FireAndFlooding/ShellFireByPower" || key == "HullIntegrity/ArmorClasses" ||
+            return key == "FireAndFlooding/MagazineExplosionChance" || key == "FireAndFlooding/BlastNeighbourDamage" || key.StartsWith("FireAndFlooding/Unattended", StringComparison.Ordinal) || key == "FireAndFlooding/FireReopenLimit" || key == "FireAndFlooding/SmallShipSpeedUp" || key == "FireAndFlooding/BlockedHitFireChance" || key == "FireAndFlooding/GunFireSeverity" || key == "FireAndFlooding/ShellFireByPower" || key == "HullIntegrity/ArmorClasses" ||
                    key == "DamageControlTeams/TeamHealth" || key == "DamageControlTeams/TeamHealthEnabled" || key == "DamageControlTeams/FatigueEnabled" || key == "DamageControlTeams/FatigueRecovery" || key == "DamageControlTeams/HitsInReserve" || key == "DamageControlTeams/HitsInReserveChance" || key == "Systems/NoEngineTeamEffectiveness" || key == "Systems/SeveralPriorities" || key == "FireAndFlooding/AutoCounterflood" || key == "DamageControlTeams/WoundChance" || key == "DamageControlTeams/WoundsAnyIntegrity" || key == "DamageControlTeams/ExhaustedMinutes" ||
-                   key == "DamageControlTeams/SpeedRested" || key == "DamageControlTeams/SpeedTired" || key == "DamageControlTeams/SpeedExhausted" || key == "DamageControlTeams/HealthRegen" || key == "DamageControlTeams/FireWound" ||
+                   key == "DamageControlTeams/SpeedRested" || key == "DamageControlTeams/SpeedTired" || key == "DamageControlTeams/SpeedExhausted" || key == "DamageControlTeams/HealthRegen" || key == "DamageControlTeams/FireWound" || key == "DamageControlTeams/WorkInjuries" || key == "DamageControlTeams/WorkInjuryChance" || key == "DamageControlTeams/WorkInjuryPower" ||
                    key == "DamageControlTeams/HitWound" || key == "DamageControlTeams/HealTime" || key == "DamageControlTeams/HealTimeSpread" || key == "DamageControlTeams/ConcussionChance" || key == "DamageControlTeams/FatigueMinutes" || key == "HullIntegrity/DamageSpill" || key == "HullIntegrity/CollisionDamage" || key == "HullIntegrity/CollisionMinSpeed" || key.StartsWith("Collisions/", StringComparison.Ordinal);
         }
 
@@ -746,12 +757,12 @@ namespace AlternativeDamageModel
         static readonly HashSet<string> NoGame = new HashSet<string>(StringComparer.Ordinal)
         {
             "DamageControlTeams/TeamHealthEnabled", "DamageControlTeams/FatigueEnabled", "DamageControlTeams/TeamHealth", "DamageControlTeams/HealthRegen",
-            "DamageControlTeams/FireWound", "DamageControlTeams/WoundChance", "DamageControlTeams/HitWound", "DamageControlTeams/HitsInReserve", "DamageControlTeams/HitsInReserveChance",
+            "DamageControlTeams/FireWound", "DamageControlTeams/WorkInjuries", "DamageControlTeams/WorkInjuryChance", "DamageControlTeams/WorkInjuryPower", "DamageControlTeams/WoundChance", "DamageControlTeams/HitWound", "DamageControlTeams/HitsInReserve", "DamageControlTeams/HitsInReserveChance",
             "DamageControlTeams/FatigueMinutes", "DamageControlTeams/ExhaustedMinutes", "DamageControlTeams/FatigueRecovery",
             "DamageControlTeams/SpeedRested", "DamageControlTeams/SpeedTired", "DamageControlTeams/SpeedExhausted",
             "FireAndFlooding/UnattendedFireGrowth", "FireAndFlooding/UnattendedFireTime", "FireAndFlooding/UnattendedFireGrowthRate", "FireAndFlooding/UnattendedFireMaxGrowth",
             "FireAndFlooding/TeamBlocksFireSpread", "FireAndFlooding/FireReopenLeaks", "FireAndFlooding/FireReopenLimit", "FireAndFlooding/SubmergedFireDecay", "FireAndFlooding/BlockedHitFireChance", "FireAndFlooding/GunFireSeverity", "FireAndFlooding/ShellFireByPower", "HullIntegrity/ArmorClasses",
-            "FireAndFlooding/FullFloodSystems", "FireAndFlooding/FullFloodFireDecay", "HullIntegrity/DamageSpill", "HullIntegrity/CollisionDamage", "HullIntegrity/CollisionMinSpeed", "Collisions/BowStrength", "Collisions/Braking", "Collisions/Enabled", "Collisions/AIShips", "Collisions/WaterResistance", "Collisions/Flooding", "Collisions/GripPress", "Collisions/PushApart", "Collisions/OwnHelicopters", "Systems/NoEngineTeamEffectiveness", "Systems/SeveralPriorities", "FireAndFlooding/AutoCounterflood",
+            "FireAndFlooding/FullFloodSystems", "FireAndFlooding/FullFloodFireDecay", "FireAndFlooding/MagazineExplosion", "FireAndFlooding/MagazineFireDisabled", "FireAndFlooding/MagazineHitDisabled", "FireAndFlooding/MagazineBlastByAmmo", "FireAndFlooding/SecondaryBlastSize", "HullIntegrity/DamageSpill", "HullIntegrity/CollisionDamage", "HullIntegrity/CollisionMinSpeed", "Collisions/BowStrength", "Collisions/Braking", "Collisions/Enabled", "Collisions/AIShips", "Collisions/WaterResistance", "Collisions/Flooding", "Collisions/GripPress", "Collisions/PushApart", "Collisions/OwnHelicopters", "Systems/NoEngineTeamEffectiveness", "Systems/SeveralPriorities", "FireAndFlooding/AutoCounterflood",
             "UI/DetailedView", "UI/ColorWeaponStatus", "UI/ShowEnemyDamage",
         };
 
@@ -1090,7 +1101,7 @@ namespace AlternativeDamageModel
             var outer = new Border { Child = g, Padding = new Thickness(12f, 4f, 6f, 4f), Background = B(Color.FromArgb(0, 0, 0, 0)) };
             var lab = Text(f.Label, CText);
             g.Children.Add(lab);
-            var btn = Btn("Run", f.Act, 70f); btn.HorizontalAlignment = HorizontalAlignment.Left; btn.VerticalAlignment = VerticalAlignment.Center;
+            var btn = Btn("Run", () => { WinFrame.CommitPending(); f.Act(); }, 70f); btn.HorizontalAlignment = HorizontalAlignment.Left; btn.VerticalAlignment = VerticalAlignment.Center;
             Grid.SetColumn(btn, 1); g.Children.Add(btn);
             outer.MouseEnter += (o, e) =>
             {

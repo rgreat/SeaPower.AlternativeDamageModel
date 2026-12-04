@@ -32,6 +32,10 @@ namespace AlternativeDamageModel
         public static float Speed = 50f, Muster = 60f, Effectiveness = 0.5f;
         public static float HealthMul = 1f;       // [DamageControlTeams] TeamHealth: x the maximum health; 0 = no wounds
         public static float RegenRate = 0.5f;     // % of the full health a second in the reserve
+        public static bool WorkInjuries = true;   // [DamageControlTeams] WorkInjuries: teams get hurt at work in a burning / flooded section
+        public static float WorkChance = 1f, WorkPower = 1f;   // x the chance, x the strength of such an injury
+        public const float InjFire = 0.20f, InjWater = 0.05f, InjLeak = 0.05f, InjEngine = 0.05f;   // chance a minute (0..1) at fire 100%, water 100%, a leak in the section, a broken engine
+        public const float InjStrength = 0.10f;   // of the team's full health
         public static float FireWound = 1f;       // % of the full health a second at fire 100% (a team that does not fight it)
         public static float WoundChance = 1f;     // x the chance of a wound
         public static float ReserveWoundChance = 1f;   // x the chance of a wound of a team resting in the reserve (on top of WoundChance)
@@ -73,7 +77,7 @@ namespace AlternativeDamageModel
             public bool Rest;            // AutoRest: sent to rest (wounded / exhausted); Auto DC uses it again only when the rest is over
         }
 
-        sealed class Ship { public readonly List<Team> Teams = new List<Team>(); public int Timers; public double LastT = -1; public readonly List<KeyValuePair<int, float>> Pending = new List<KeyValuePair<int, float>>(); }
+        sealed class Ship { public readonly List<Team> Teams = new List<Team>(); public int Timers; public double LastT = -1; public double InjAcc; public readonly List<KeyValuePair<int, float>> Pending = new List<KeyValuePair<int, float>>(); }
         static readonly ConditionalWeakTable<object, StrongBox<float>> Disp = new ConditionalWeakTable<object, StrongBox<float>>();
         static readonly ConditionalWeakTable<object, Ship> Ships = new ConditionalWeakTable<object, Ship>();
 
@@ -391,9 +395,15 @@ namespace AlternativeDamageModel
             Trace("Hit on section " + (section + 1) + ": power " + power.ToString("0.#", CultureInfo.InvariantCulture) + ", team health scale " + MaxHp(comp).ToString("0") + ", chance " + (odds * 100.0).ToString("0.#", CultureInfo.InvariantCulture) +
                   "%, teams there " + working + (here.Count > working ? " + " + (here.Count - working) + " on the way" : "") + " -> " + (wound > 0f ? "wound " + (wound * 100f).ToString("0.#", CultureInfo.InvariantCulture) + "%" + (walking ? " (a team on the way)" : "") : "missed"));
             if (wound <= 0f) return;
+            Wound(comp, s, t, section, wound, walking, now);
+        }
+
+        /// <summary>A wound (part of the full health) on a team in a section or on its way: it keeps working weaker, or is concussed and walks to the reserve, or dies.</summary>
+        static void Wound(object comp, Ship s, Team t, int section, float wound, bool walking, double now, bool concuss = true)
+        {
             t.Health -= wound;
             bool dead = t.Health <= 0f;
-            bool stunned = !dead && Concuss(t, wound, No(s, t));
+            bool stunned = !dead && concuss && Concuss(t, wound, No(s, t));
             if (!dead && !stunned)
             {
                 // wounded, not concussed: the team keeps working (or walking), only weaker (its health)
@@ -504,6 +514,12 @@ namespace AlternativeDamageModel
             // a section where at least one team fights the fire: the fire wounds none of the teams there
             var fought = _fought; Array.Clear(fought, 0, 5);   // reused (main thread): no array every physics tick
             foreach (var f in s.Teams) if (f.State == St.InSection && f.Doing == DcControl.TaskFire && f.Section >= 0 && f.Section < 5) fought[f.Section] = true;
+            // injuries at work: every second, the teams that work in a burning / flooded section may be hurt
+            if (WorkInjuries && HealthOn && WorkChance > 0f)
+            {
+                s.InjAcc += dt;
+                if (s.InjAcc >= 1.0) { WorkInjure(comp, s, s.InjAcc); s.InjAcc = 0.0; }
+            }
             foreach (var t in s.Teams)
             {
                 if (t.State == St.Pool)
@@ -551,6 +567,50 @@ namespace AlternativeDamageModel
                     }
                 }
             }
+        }
+
+        static readonly float[] _injP = new float[5];
+        static readonly List<Team> _injTeams = new List<Team>();
+
+        /// <summary>
+        /// Injuries at work: each team that works in a section (any task, also putting the fire out) has, per minute, a chance of
+        /// WorkChance x (20% x fire + 5% x water + 5% if a hole leaks there + 5% while the ship's engine is out of order); hurt, it loses InjStrength x WorkPower
+        /// of its full health (then as any wound: a concussion sends it to the reserve, at 0 it dies). Called every second of game time with the time since the last call.
+        /// </summary>
+        static void WorkInjure(object comp, Ship s, double dt)
+        {
+            try
+            {
+                bool engine = false;
+                try { engine = EngineOut(comp); } catch { }
+                var inj = _injTeams; inj.Clear();
+                foreach (var t in s.Teams) if (t.State == St.InSection && t.Section >= 0 && t.Section < 5 && t.Doing != DcControl.TaskNone && t.Doing != DcControl.TaskIdle) inj.Add(t);
+                if (inj.Count == 0) return;
+                var pm = _injP; for (int i = 0; i < 5; i++) pm[i] = -1f;
+                double now = Now();
+                foreach (var t in inj)
+                {
+                    int sec = t.Section;
+                    if (pm[sec] < 0f)
+                    {
+                        float fire, water; bool leak;
+                        pm[sec] = SectionEffects.Readout(comp, sec, out fire, out water, out leak)
+                            ? (InjFire * fire + InjWater * water + (leak ? InjLeak : 0f) + (engine ? InjEngine : 0f)) * WorkChance : 0f;
+                    }
+                    float perMin = Math.Min(1f, pm[sec]);
+                    if (perMin <= 0f) continue;
+                    double p = 1.0 - Math.Pow(1.0 - perMin, dt / 60.0);
+                    WoundStats.WorkRolls++;
+                    if (Rnd.NextDouble() >= p) continue;
+                    float wound = Math.Min(t.Health, InjStrength * WorkPower);
+                    if (WorkPower > 0f && wound <= 0f) wound = InjStrength * WorkPower;
+                    if (wound <= 0f) continue;
+                    WoundStats.WorkHurt++; WoundStats.WorkLoss += wound;
+                    Trace("Work injury: team " + No(s, t) + " in section " + (sec + 1) + ", chance " + (perMin * 100f).ToString("0.#", CultureInfo.InvariantCulture) + "% a minute -> hurt " + (wound * 100f).ToString("0.#", CultureInfo.InvariantCulture) + "%");
+                    Wound(comp, s, t, sec, wound, false, now, false);   // an injury at work only takes health: no concussion
+                }
+            }
+            catch (Exception e) { Trace("DcTeams.WorkInjure: " + e.Message); }
         }
 
         // ------------------------------------------------------------ helpers
