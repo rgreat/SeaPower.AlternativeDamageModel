@@ -796,3 +796,29 @@
 796|fuego superior al 50 % · pañoles con integridad restante
 797|lo mismo para los de integridad agotada
 798|× probabilidad del módulo · 1 = juego
+799|Los impactos pueden detonar pañoles inutilizados: un pañol inutilizado que no ha explotado aún puede detonar por los siguientes impactos o explosiones: cada uno vuelve a tirar, y cuanto más daño, más probable. Un pañol desactivado antes también tira cuando se agota su integridad. El juego tira solo una vez.
+800|Fuego sobre el agua: en un barco con niveles de cubierta, la inundación total deja el 60% de un fuego (la superestructura está sobre el mar). Un borde de cubierta bajo el mar lo reduce por cada uno de los dos lados: las secciones de los extremos a 30% y 0%, las contiguas a la central a 40% y 20%. Necesita «Fire put out by water».
+801|Fuego sobre el agua
+802|la inundación total deja el 60%
+803|Fuego sobre el agua: en un barco con niveles de cubierta, la inundación total deja el 60% de un fuego (la superestructura está sobre el mar). Un borde de cubierta bajo el mar lo reduce por cada uno de los dos lados: las secciones de los extremos a 30% y 0%, las contiguas a la central a 40% y 20%, la central a 50% y 40%. Necesita «Fire put out by water».
+804|Muestra en el panel de Control de Daños todos los sistemas de una sección, también los intactos (el juego solo lista los dañados). Surte efecto al instante. Desactivado = lista del juego.
+805|Mostrar todos los sistemas
+806|también los intactos, al instante
+807|Depuración: Ctrl + clic izquierdo en el texto de un polvorín de la lista de Control de Daños lo hace explotar (la explosión propia del juego para ese polvorín, con la onda del mod, su daño y fuego, y el efecto 3D de Alternative Special Effects), con la potencia de «ExplodeMagazinePower». Desactivado = sin ese clic.
+808|Depuración: la potencia de la explosión de un polvorín hecho estallar con Ctrl + clic (efecto: desde 110 la gran explosión de buque, desde 245 la de buque de municiones, mayor hasta 850).
+809|Potencia de esa explosión
+810|Ctrl + clic explota un polvorín
+811|110 grande, 245 buque de municiones
+812|en la lista de Control de Daños
+813|Depuración: Ctrl + clic izquierdo en el texto de un polvorín de la lista de Control de Daños lo hace explotar (la explosión propia del juego para ese polvorín, con la onda del mod, su daño y fuego, y el efecto 3D de Alternative Special Effects), con la potencia de «Potencia de esa explosión». Desactivado = sin ese clic.
+814|Depuración: Ctrl + clic izquierdo en el texto de un polvorín de la lista de Control de Daños lo hace explotar (la explosión propia del juego para ese polvorín, con la onda del mod, su daño y fuego, y el efecto 3D de Alternative Special Effects), exactamente como en una explosión real. Desactivado = sin ese clic.
+815|La explosión de un pañol deja en el casco el mismo hollín que un incendio (las marcas de quemadura del propio juego en los puntos de fuego de la sección; una explosión fuerte también en las secciones vecinas). Potencia de explosión de 110 o más (explosión grande): hollín completo de inmediato; de 20 a 110 una parte, y el incendio que provoca la explosión lo completa como siempre; menos de 20: nada. Las reparaciones lo borran como el del fuego. Desactivado = hollín solo por incendios, como en el juego.
+816|La explosión ennegrece el casco
+817|hollín como de un incendio · explosión fuerte = completo al instante
+818|Potencia de explosión de los pañoles: un multiplicador de la potencia total de la explosión de un pañol después de todos los cálculos (la de la munición restante, o la potencia propia del módulo cuando MagazineBlastByAmmo está desactivada). Un 0,4 integrado también se multiplica: las explosiones del modelo resultaron demasiado fuertes, así que con la opción a 1.0 un pañol explota con el 40% de la potencia calculada; 0.5 = el 20% de ella, 2.0 = el 80%, 2.5 = la potencia calculada sin el 0,4 (el perfil integrado Base Game lo ajusta así). Solo pañoles: las demás explosiones (un tanque de combustible y el resto) conservan su potencia. La onda, el fuego que la explosión prenda y el efecto 3D siguen la potencia escalada.
+819|Bajo el agua {0} m: −{1}%/s
+820|El agua {0} mantiene el fuego en {1}
+821|El agua {0} apaga el fuego: −{1}%/s
+822|la superestructura está sobre el mar
+823|Potencia de explosión de los pañoles
+824|× la potencia de la explosión · un 0,4 integrado sigue · 2.5 = sin él

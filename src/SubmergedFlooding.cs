@@ -102,6 +102,22 @@ namespace AlternativeDamageModel
             return s.Depth[port ? i : s.Count + i] > 0f;
         }
 
+        /// <summary>
+        /// [UI] How deep the section is under the sea, m (the mean of its two deck points, both have to be under, the way PutOutFires puts its fire out):
+        /// 0 when it is not (fully) under, or the option is off, or the depths are not known yet.
+        /// </summary>
+        public static float FireDepth(object comp, int i)
+        {
+            try
+            {
+                State s;
+                if (comp == null || i < 0 || FireDecay <= 0f || !IsEnabled() || !States.TryGetValue(comp, out s) || s.P == null || s.Depth == null || i >= s.Count) return 0f;
+                float p = Math.Max(0f, s.Depth[i]), st = Math.Max(0f, s.Depth[s.Count + i]);
+                return p <= 0f || st <= 0f ? 0f : (p + st) * 0.5f;
+            }
+            catch { return 0f; }
+        }
+
         static State Get(object comp)
         {
             State s;

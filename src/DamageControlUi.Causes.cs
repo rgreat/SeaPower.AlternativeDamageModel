@@ -10,7 +10,8 @@ namespace AlternativeDamageModel
     /// Why a value on the Damage Control tab changes - the tooltips of its arrows (made when they open, from the state now):
     ///  - Flooding (per side): holes (leak rate), who plugs / pumps (by team number), water over the deck edge from heavy list
     ///    or from trim past the limit (TrimFlooding.FloodsNow), the leak growing by itself (hull below 19% and no team), sinking;
-    ///  - Fire: its own growth, hits, who fights it, the stage and what it does (spreading, systems, hull);
+    ///  - Fire: its own growth, hits, the water of a flooded section and the sea over it putting it out (with the rate), who fights it,
+    ///    the stage and what it does (spreading, systems, hull);
     ///  - Hull (per side): fire in the section, hits, who welds, how far it can be welded.
     /// The game's rules behind it (Compartments.CheckDamageControl / Repair*, FloodingCompartment.OnFixedUpdate,
     /// SystemCompartment.OnFixedUpdate) - see DEVNOTES.
@@ -196,6 +197,7 @@ namespace AlternativeDamageModel
             {
                 var sc = (_compSys.GetValue(comp) as Array).GetValue(i);
                 var fc = (_compPort.GetValue(comp) as Array).GetValue(i);
+                var fs = (_compStar.GetValue(comp) as Array).GetValue(i);
                 InitCauses(comp, fc, sc);
                 float max = F(_scMaxSev.GetValue(sc));
                 float fire = max > 0f ? 100f * F(_scSeverity.GetValue(sc, null)) / max : 0f;
@@ -212,8 +214,18 @@ namespace AlternativeDamageModel
                 float fm = SpeedEffect.Fire(comp);
                 if (grow > 0f) Line(sb, Loc.F("Grows {0}%/s by itself", R(grow)) + (fm > 1.005f ? " (" + Loc.T("faster: ship speed") + ")" : fm < 0.995f ? " (" + Loc.T("slower: ship speed") + ")" : ""));
                 if (rate >= 0 && ago >= 0 && ago < 60) Line(sb, Loc.F("Hit {0} s ago", ((int)ago).ToString(CultureInfo.InvariantCulture)));
+                // the water of the section and the sea over it put the fire out: "Fire put out by water" (the cap, with "Fire above the water") and "A section under the sea puts its fire out"
+                float water = (F(_fcFloodPct.GetValue(fc, null)) + F(_fcFloodPct.GetValue(fs, null))) * 0.5f;
+                float cap = SectionEffects.FireCapPct(comp, i), sub = SubmergedFlooding.FireDepth(comp, i);
+                bool waterOut = false;
+                if (fire > 0f && cap < 99.95f)
+                {
+                    if (fire > cap + 0.05f) { waterOut = true; Line(sb, Loc.F("Water {0} puts it out: \u2212{1}%/s", Pc(water), R(SectionEffects.FireDecay))); }
+                    else Line(sb, Loc.F("Water {0} holds it at {1}", Pc(water), Pc(cap)) + (SectionEffects.FireFloorPct(comp, i) > 0f ? " (" + Loc.T("the superstructure is above the sea") + ")" : ""));
+                }
+                if (fire > 0f && sub > 0f) { waterOut = true; Line(sb, Loc.F("Under water {0} m: \u2212{1}%/s", R(sub), R(SubmergedFlooding.FireDecay * sub))); }
                 Line(sb, OnIt(comp, i, fighting, rate >= 0 ? "fighting" : "putting out", inSec, plugging, "leak", rate > 0f, ref way));
-                if (fighting.Count == 0) Line(sb, Loc.T("Only DC puts it out"));
+                if (fighting.Count == 0 && !waterOut) Line(sb, Loc.T("Only DC puts it out"));
                 double un = AdmPlugin.UnattendedFor(comp, i);
                 if (un >= 0) Line(sb, Loc.F("Unattended {0} s: grows faster", ((int)un).ToString(CultureInfo.InvariantCulture)));
                 // the game: the hull burns at every stage (in proportion to the fire); systems take damage from time to time -

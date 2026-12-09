@@ -1,2 +1,10 @@
-Version 2.3.0
-- Fixed: a carrier no longer swerves and lists at every helicopter take-off and landing (Collisions: "Ignore own helicopters").
+Version 2.4.0
+- Magazine blasts are 40% of the computed power (built in, they proved too strong); "Magazine blast power" tunes the share: 2.5 = the full computed power.
+- The Fire arrow tooltip names the water when it puts the fire out or holds it down (water of a flooded section, or the sea over a submerged one).
+- Ctrl + click explodes a magazine once, not twice: the magazine is destroyed first, as the game itself does before every explosion.
+- Magazines no longer always blow up when destroyed: fire and hits can set them off, the blast follows the ammunition left and hurts neighbouring sections and scorches the hull like a fire. New "Magazines" page in settings.
+- Full flooding no longer puts out all fire on ships with decks above the sea.
+- Damage Control: destroyed systems are easy to read; new option "Show all systems".
+- Teams can be hurt at work.
+- Auto DC now puts fire rate first.
+- Weapon status colours and doomed-contact icons work in the game beta; hulls with leaning sides (DDG-1000) get correct deck points.

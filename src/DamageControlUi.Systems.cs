@@ -145,6 +145,119 @@ namespace AlternativeDamageModel
             };
         }
 
+        static readonly ConditionalWeakTable<object, object> HaloDone = new ConditionalWeakTable<object, object>();
+
+        /// <summary>
+        /// The names of destroyed systems are drawn black by the game and are lost on the dark panel. A style in the list's resources gives them a light red-white glow
+        /// (a shadow without an offset): a trigger on the row's data (a system with the damage level 4, Destroyed), so the glow comes and goes by itself when the game
+        /// makes or changes a row; nothing is scanned or polled. Put once per list.
+        /// </summary>
+        static void HaloStyle(DependencyObject list)
+        {
+            var fe = list as FrameworkElement;
+            if (fe == null) return;
+            object o; if (HaloDone.TryGetValue(fe, out o)) return;
+            HaloDone.Add(fe, fe);
+            var style = new Style(); style.TargetType = typeof(TextBlock);
+            try { var basic = FindStyle(fe, typeof(TextBlock)); if (basic != null) style.BasedOn = basic; } catch { }
+            var trigger = new MultiDataTrigger();
+            var c1 = new Condition(); c1.Binding = new Binding("IsSystem"); c1.Value = true;
+            var c2 = new Condition(); c2.Binding = new Binding("DamageIntensity"); c2.Value = 4;
+            trigger.Conditions.Add(c1); trigger.Conditions.Add(c2);
+            var set = new Setter(); set.Property = UIElement.EffectProperty; set.Value = new DropShadowEffect { Color = Color.FromRgb(255, 170, 150), BlurRadius = 7f, ShadowDepth = 0f, Opacity = 1f };
+            trigger.Setters.Add(set);
+            style.Triggers.Add(trigger);
+            fe.Resources[typeof(TextBlock)] = style;
+            Trace("Halo: a style for destroyed systems put on a list of " + fe.GetType().Name);
+
+            // [UI] ShowAllSystems: the game's row style collapses a row with the damage level 0 (a system that is not damaged); this one, based on it, shows a system row again
+            // while the flag is on (a binding to the flag, so the option works at once)
+            try
+            {
+                var rowBase = FindStyle(fe, typeof(ListBoxItem));
+                if (rowBase != null)
+                {
+                    var rs = new Style(); rs.TargetType = typeof(ListBoxItem); rs.BasedOn = rowBase;
+                    var mt = new MultiDataTrigger();
+                    var k1 = new Condition(); k1.Binding = new Binding("IsSystem"); k1.Value = true;
+                    var k2 = new Condition(); k2.Binding = new Binding("DamageIntensity"); k2.Value = 0;
+                    var kb = new Binding("ShowAll"); kb.Source = ShowAllFlag.Instance;
+                    var k3 = new Condition(); k3.Binding = kb; k3.Value = true;
+                    mt.Conditions.Add(k1); mt.Conditions.Add(k2); mt.Conditions.Add(k3);
+                    var vis = new Setter(); vis.Property = UIElement.VisibilityProperty; vis.Value = Visibility.Visible;
+                    mt.Setters.Add(vis);
+                    rs.Triggers.Add(mt);
+                    fe.Resources[typeof(ListBoxItem)] = rs;
+                    var ics = fe as ItemsControl; if (ics != null) ics.ItemContainerStyle = rs;   // also direct: rows made before this are restyled
+                    Trace("Show all systems: a row style put on a list");
+                }
+                else Trace("Show all systems: the game's row style was not found; " + ResourceChain(fe));
+            }
+            catch (Exception ex) { Trace("Show all systems: " + ex.Message); }
+        }
+
+        /// <summary>The style of a type (the game's implicit one) from the resources of the element or of the nearest parent that has it.</summary>
+        static Style FindStyle(FrameworkElement fe, Type type)
+        {
+            try { var s0 = fe.TryFindResource(type) as Style; if (s0 != null) return s0; } catch { }
+            int n = 0;
+            for (var q = fe as DependencyObject; q != null && n < 60; q = Parent(q), n++)
+            {
+                var f = q as FrameworkElement; if (f == null) continue;
+                try
+                {
+                    var rd = f.Resources; if (rd == null) continue;
+                    if (rd.Contains(type)) { var s = rd[type] as Style; if (s != null) return s; }
+                    // the game's implicit styles are not found by the type as a key: look at the styles themselves
+                    foreach (var key in rd.Keys)
+                    {
+                        var st = rd[key] as Style;
+                        if (st != null && st.TargetType == type) return st;
+                    }
+                }
+                catch { }
+            }
+            try { return InDictionary(GUI.GetApplicationResources(), type, 0); } catch { return null; }
+        }
+
+        /// <summary>A style of the type in a dictionary or in the ones merged into it (the theme).</summary>
+        static Style InDictionary(ResourceDictionary rd, Type type, int depth)
+        {
+            if (rd == null || depth > 8) return null;
+            foreach (var key in rd.Keys) { var st = rd[key] as Style; if (st != null && st.TargetType == type) return st; }
+            foreach (var m in rd.MergedDictionaries) { var r = InDictionary(m, type, depth + 1); if (r != null) return r; }
+            return null;
+        }
+
+        /// <summary>Diagnostics: what each parent of the list has in its resources (count, and whether it holds a style of the row type).</summary>
+        static string ResourceChain(FrameworkElement fe)
+        {
+            var sb = new StringBuilder("parents:");
+            int n = 0;
+            for (var q = fe as DependencyObject; q != null && n < 25; q = Parent(q), n++)
+            {
+                var f = q as FrameworkElement; if (f == null) continue;
+                string info = "?";
+                try { var rd = f.Resources; info = rd == null ? "none" : rd.Count.ToString();
+                    if (rd != null && rd.Count > 0 && rd.Count < 10) { var ks = new StringBuilder(); foreach (var key in rd.Keys) { var st = rd[key] as Style; ks.Append(' ').Append(key == null ? "null" : key.GetType().Name + ":" + key).Append(st != null && st.TargetType != null ? "->" + st.TargetType.Name : ""); } info += ks; } } catch { }
+                sb.Append(' ').Append(f.GetType().Name).Append('(').Append(info).Append(')');
+            }
+            return sb.ToString();
+        }
+
+        /// <summary>The [UI] ShowAllSystems switch the rows' style is bound to: changing it shows or hides the undamaged systems at once.</summary>
+        public sealed class ShowAllFlag : System.ComponentModel.INotifyPropertyChanged
+        {
+            public static readonly ShowAllFlag Instance = new ShowAllFlag();
+            bool _on;
+            public bool ShowAll
+            {
+                get { return _on; }
+                set { if (_on == value) return; _on = value; var h = PropertyChanged; if (h != null) h(this, new System.ComponentModel.PropertyChangedEventArgs("ShowAll")); }
+            }
+            public event System.ComponentModel.PropertyChangedEventHandler PropertyChanged;
+        }
+
         /// <summary>Diagnostics: the element the system tooltip is attached to (its type, size and place in the list) against the mouse, when the tooltip moves to another row.</summary>
         static void RowDiag(FrameworkElement list, FrameworkElement row, Point mouse, object summary)
         {

@@ -31,6 +31,7 @@ namespace AlternativeDamageModel
         public static float ReopenLimit = 50f;   // [FireAndFlooding] FireReopenLimit: % of the largest leak
         public const float FullLevel = 75f;     // a section is flooded (its systems go out) when one of its two compartments holds this % of water or more ...
         public const float FullSectionLevel = 50f;   // ... or the section as a whole (the mean of its two sides) holds this % or more
+        public static bool FireAbove;            // [FireAndFlooding] FullFloodFireAbove: on a ship with deck levels full flooding leaves part of the fire (the superstructure is above the sea)
         public static bool SystemsOut;           // [FireAndFlooding] FullFloodSystems
         public static float FireDecay;           // [FireAndFlooding] FullFloodFireDecay: % of the maximum fire a second it falls to the limit set by the water; 0 = off
 
@@ -39,11 +40,13 @@ namespace AlternativeDamageModel
         public static bool HitDisabled;          // [FireAndFlooding] MagazineHitDisabled: "Hits could set off disabled magazines"
         public static float ChanceMult = 1f;     // [FireAndFlooding] MagazineExplosionChance: x the module's explosion probability, for the game's rolls and ours
         public static float NeighbourShare = 1f; // [FireAndFlooding] BlastNeighbourDamage / 100: the share of the blast damage of a magazine that the compartments and systems other than the hit one get (on top of the game's 0.6-0.9)
+        public static float BlastMult = 1f;      // [FireAndFlooding] MagazineBlastPower: x the power of a magazine explosion, applied after all the calculations (by the ammo left, or the module's own power)
         static bool MagAny { get { return MagazineBlast || FireDisabled || HitDisabled; } }
         public static bool SecondarySize;        // [FireAndFlooding] SecondaryBlastSize
         public static bool MagazineByAmmo;       // [FireAndFlooding] MagazineBlastByAmmo
         public const float BlastCoef = 6f;           // the blast power is this x the square root of the power of all the charges left in the magazine ...
         public const float RoundCut = 1f, RoundMinShare = 0.1f;   // ... where a round counts as its warhead power minus RoundCut, but not less than this share of it: small rounds blow up less
+        public const float BlastScale = 0.4f;        // ... and this share of the power goes off (the model's blasts proved too strong); "Magazine blast power" multiplies on top of it
         public const float FireShareMin = 0.05f, FireShareMax = 1f, FirePowerMin = 30f, FirePowerMax = 1000f;   // the fire a blast sets: this share of the section's maximum, linear from FirePowerMin to FirePowerMax of the blast power
         /// <summary>AppDomain data (a boxed float) the explosion effect of a magazine is chosen by: the power of the blast that is going off.
         /// Alternative Special Effects reads it (EffectsManager.spawnEffect) and picks and sizes the 3D effect; without it the game's effect is shown.</summary>
@@ -52,6 +55,7 @@ namespace AlternativeDamageModel
         static float _secRadius;   // splash radius of the secondary explosion being made (game units); 0 = the game's own (none)
         static FieldInfo _fBzSecond, _fBzSize;
         static object _blastSys; static float _blastPower; static bool _blastSwapped;
+        static bool _scorchNext;   // the explosion going on is a magazine's and it goes off (BeforeExplode): AfterExplode leaves soot
         public static Action<string> Log = s => { };
         public const float BlastFire = 0.5f;           // a fire stronger than this share of the maximum puts the section's magazines at risk
         public const float BlastChanceMin = 0.005f;    // per 10 s at that fire
@@ -72,7 +76,7 @@ namespace AlternativeDamageModel
         sealed class State
         {
             public readonly List<object>[] Mags = new List<object>[5];   // the section's magazines (found once)
-            public float[] MaxLeak = new float[10]; public bool[] Full = new bool[5]; public float Acc; public double LastFire; }
+            public float[] MaxLeak = new float[10]; public bool[] Full = new bool[5]; public float Acc; public double LastFire; public byte[] Deck = new byte[5]; }
         const float Step = 0.1f;   // game seconds between the runs: the rates are applied for the whole time gathered, a few dozen reflection calls per ship are not paid in every physics tick
         static readonly ConditionalWeakTable<object, State> States = new ConditionalWeakTable<object, State>();
 
@@ -189,6 +193,7 @@ namespace AlternativeDamageModel
                 var port = _gPort.Get(comp); var star = _gStar.Get(comp); var sys = _gSys.Get(comp);
                 if (port == null || star == null || sys == null) return;
                 object[] portO = port as object[], starO = star as object[], sysO = sys as object[];   // arrays of classes: no Array.GetValue call per element
+                bool deck = FireAbove && FireDecay > 0f && SubmergedFlooding.Covers(comp);   // a ship with deck levels
                 for (int i = 0; i < n && i < port.Length && i < star.Length && i < sys.Length; i++)
                 {
                     object p = portO != null ? portO[i] : port.GetValue(i), s = starO != null ? starO[i] : star.GetValue(i), sc = sysO != null ? sysO[i] : sys.GetValue(i);
@@ -223,7 +228,8 @@ namespace AlternativeDamageModel
                     if (full) SwampSystems(sc, i, water);
                     if (FireDecay > 0f && water > 0f && (sev > 0f || grow > 0f) && max > 0f)
                     {
-                        float cap = max * Math.Max(0f, 100f - water) / 100f;
+                        float floor = deck ? DeckFloor(i, st.Deck[i]) : 0f;   // % of the maximum the fire keeps at 100% of water
+                        float cap = max * Math.Max(0f, 100f - water * (100f - floor) / 100f) / 100f;
                         if (sev > cap)
                         {
                             _pSev.SetValue(sc, Math.Max(cap, sev - FireDecay / 100f * max * dt), null);
@@ -237,6 +243,61 @@ namespace AlternativeDamageModel
             catch (Exception e) { Trace("SectionEffects.Tick: " + e.Message); }
         }
 
+        /// <summary>
+        /// What full flooding leaves of a fire (% of its maximum) on a ship with deck levels: the superstructure is above the sea, so 60%. A deck edge under the sea lowers it for each of the two sides:
+        /// the end sections to 30% and 0%, the ones next to the middle to 40% and 20%; the middle one to 50% and 40%.
+        /// </summary>
+        static float DeckFloor(int section, int under)
+        {
+            if (under <= 0) return 60f;
+            int last = 4;   // the game's damage model always has 5 sections
+            if (section == 0 || section == last) return under >= 2 ? 0f : 30f;
+            if (section == 1 || section == last - 1) return under >= 2 ? 20f : 40f;
+            return under >= 2 ? 40f : 50f;
+        }
+
+        /// <summary>Which deck edges touch the sea, once per fire cycle of the ship (10 s): a touch is enough.</summary>
+        static void SampleDeck(object comp, State st)
+        {
+            for (int i = 0; i < 5; i++)
+                st.Deck[i] = (byte)((SubmergedFlooding.DeckUnder(comp, i, true) ? 1 : 0) + (SubmergedFlooding.DeckUnder(comp, i, false) ? 1 : 0));
+        }
+
+        /// <summary>
+        /// [UI] What full flooding leaves of a fire now, % of its maximum ("Fire above the water", the floor of the cap of Tick): 0 when it does not apply
+        /// (the option is off, no deck levels, no water). The deck edges are asked at once, not from the last fire check.
+        /// </summary>
+        public static float FireFloorPct(object comp, int i)
+        {
+            try
+            {
+                if (comp == null || i < 0 || i > 4 || !FireAbove || FireDecay <= 0f || !IsEnabled() || !_ok) return 0f;
+                if (!SubmergedFlooding.Covers(comp)) return 0f;
+                return DeckFloor(i, (SubmergedFlooding.DeckUnder(comp, i, true) ? 1 : 0) + (SubmergedFlooding.DeckUnder(comp, i, false) ? 1 : 0));
+            }
+            catch { return 0f; }
+        }
+
+        /// <summary>
+        /// [UI] The % of the fire's maximum the water of the section holds its fire at (the cap of Tick), 100 when water does not limit it
+        /// (the option is off, no water in the section). "Fire above the water" is included (FireFloorPct).
+        /// </summary>
+        public static float FireCapPct(object comp, int i)
+        {
+            try
+            {
+                if (comp == null || i < 0 || FireDecay <= 0f || !IsEnabled() || !_ok) return 100f;
+                int n = Math.Min(5, _gCount.Get(comp));
+                var p = _gPort.Get(comp); var s = _gStar.Get(comp);
+                if (i >= n || p == null || s == null || i >= p.Length || i >= s.Length) return 100f;
+                float water = (_gPct.Get(p.GetValue(i)) + _gPct.Get(s.GetValue(i))) * 0.5f;
+                if (water <= 0f) return 100f;
+                float floor = FireFloorPct(comp, i);
+                return Math.Max(0f, 100f - water * (100f - floor) / 100f);
+            }
+            catch { return 100f; }
+        }
+
         public const float DefaultFireCheck = 10f;   // the game's FireCheckTime when the first check of a ship is seen
 
         /// <summary>
@@ -245,13 +306,15 @@ namespace AlternativeDamageModel
         /// </summary>
         public static void FireCheck(object comp)
         {
-            if (!MagazineBlast && !FireDisabled) return;
+            if (!MagazineBlast && !FireDisabled && !FireAbove) return;
             try
             {
                 if (comp == null || !IsEnabled()) return;
                 if (!_init) Init(comp);
-                if (!_ok || !_blastOk) return;
+                if (!_ok) return;
                 var st = States.GetOrCreateValue(comp);
+                if (FireAbove) SampleDeck(comp, st);
+                if ((!MagazineBlast && !FireDisabled) || !_blastOk) return;
                 double now = _nMissionTime.Get();
                 float dt = st.LastFire > 0.0 ? (float)(now - st.LastFire) : DefaultFireCheck;
                 st.LastFire = now;
@@ -423,6 +486,7 @@ namespace AlternativeDamageModel
                 try { if (IsEnabled() && IsMagazine(system)) _curMag = system; }
                 catch (Exception e) { Trace("SectionEffects.BeforeExplode (magazine): " + e.Message); }
             }
+            _scorchNext = go && _curMag != null;
             if (go && SecondarySize && _blastOk && _fExpPower != null && system != null)
             {
                 try { if (IsEnabled()) _secRadius = BlastSize(F(_fExpPower.GetValue(system))); }
@@ -461,34 +525,68 @@ namespace AlternativeDamageModel
                 {
                     var info = new BlastInfo { Power = F(_fExpPower.GetValue(_curMag)), Section = SectionIdx(_curMag), Neighbour = NeighbourShare, FireByPower = MagazineByAmmo };
                     Blasts.Remove(blastzone); Blasts.Add(blastzone, info);
-                    Log("Blast of magazine " + (_fSysName == null ? "?" : _fSysName.GetValue(_curMag)) + " (section " + (info.Section + 1) + "): power " + info.Power.ToString("0") + ", splash " + (_fBzSize.GetValue(blastzone) is float ? ((float)_fBzSize.GetValue(blastzone) / (0.5f * 0.0148809375f)).ToString("0.#") + " m across" : "?") +
+                    if (info.Power > 0f) Log("Blast of magazine " + (_fSysName == null ? "?" : _fSysName.GetValue(_curMag)) + " (section " + (info.Section + 1) + "): power " + info.Power.ToString("0") + ", splash " + (_fBzSize.GetValue(blastzone) is float ? ((float)_fBzSize.GetValue(blastzone) / (0.5f * 0.0148809375f)).ToString("0.#") + " m across" : "?") +
                         (info.FireByPower ? ", fire " + (FireShare(info.Power) * 100f).ToString("0.#") + "% of the section's maximum in every compartment reached" : "") + (info.Neighbour < 1f ? ", damage to the other sections x" + info.Neighbour.ToString("0.##") : ""));
                 }
             }
             catch (Exception e) { Trace("SectionEffects.BlastPre: " + e.Message); }
         }
 
+        /// <summary>
+        /// [Debug] Ctrl + click on a magazine in the Damage Control list: the game's own explosion of that magazine (BaseSystem.ExplodeSystem, with this mod's hooks: the blast, its
+        /// damage to the ship, the fire, the effect channel), with the power of the option. False = not a magazine (or no explosion could be made).
+        /// The game never explodes a live system (CheckSystemExplosion destroys it first), and neither do we: a live magazine hit by its own
+        /// blast takes damage, rolls its own explosion and goes off again a moment later - logged twice everywhere.
+        /// </summary>
+        public static bool DebugExplode(object system)
+        {
+            if (system == null || !Ready(system) || !IsMagazine(system)) return false;
+            const BindingFlags all = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+            var tb = _fSysType.DeclaringType;
+            var mx = tb.GetMethod("ExplodeSystem", all); var fgo = tb.GetField("_secondaryExplosionEffectGO", all);
+            if (mx == null) return false;
+            if (fgo != null) fgo.SetValue(system, null);   // the game spawns the effect once per system
+            if (_mDestroy != null && (_pIsDestroyed == null || !(bool)_pIsDestroyed.GetValue(system, null))) _mDestroy.Invoke(system, null);   // integrity 0, inoperable: the game's own way, so its own blast cannot destroy it again
+            mx.Invoke(system, null);
+            return true;
+        }
+
         static bool BeforeMagazine(object system)
         {
             _blastSwapped = false;
-            if (!MagazineByAmmo || !_blastOk || _fExpPower == null || system == null) return true;
+            if (!_blastOk || _fExpPower == null || system == null) return true;
             try
             {
                 if (!IsEnabled()) return true;
                 var type = _fSysType.GetValue(system);
                 if (type == null || type.ToString() != "WeaponMagazine") return true;
-                float total, strongest;
-                var parts = new System.Text.StringBuilder();
-                if (!AmmoPower(system, out total, out strongest, parts)) return true;
                 string name = _fSysName == null ? "?" : _fSysName.GetValue(system) as string;
                 string ship = ShipOf(system);
-                if (total <= 0f) { Log("Magazine " + name + " of " + ship + " is empty: no explosion"); return false; }
-                float blast = BlastCoef * (float)Math.Sqrt(total);
-                _blastSys = system; _blastPower = F(_fExpPower.GetValue(system));
-                _fExpPower.SetValue(system, blast); _blastSwapped = true;
-                AppDomain.CurrentDomain.SetData(BlastChannel, blast);   // Alternative Special Effects picks the 3D effect by it (if it is installed)
-                Log("Magazine " + name + " of " + ship + " explodes with the power " + blast.ToString("0") + " (" + BlastCoef.ToString("0.#") + " x the square root of the " + total.ToString("0") +
-                    " left in it; the module's own power was " + _blastPower.ToString("0.#") + "; the strongest round " + strongest.ToString("0.#") + "). Rounds (count x power -> counted, each minus " + RoundCut + " but not under " + (RoundMinShare * 100f).ToString("0") + "%): " + parts);
+                if (MagazineByAmmo)
+                {
+                    float total, strongest;
+                    var parts = new System.Text.StringBuilder();
+                    if (!AmmoPower(system, out total, out strongest, parts)) return true;
+                    if (total <= 0f) { Trace("Magazine " + name + " of " + ship + " is empty: no explosion"); return false; }   // power 0: nothing to say in the log
+                    float blast = BlastCoef * (float)Math.Sqrt(total) * BlastScale;   // the built-in share of the computed power
+                    if (BlastMult != 1f) blast *= BlastMult;   // the option, on top of it
+                    _blastSys = system; _blastPower = F(_fExpPower.GetValue(system));
+                    _fExpPower.SetValue(system, blast); _blastSwapped = true;
+                    AppDomain.CurrentDomain.SetData(BlastChannel, blast);   // Alternative Special Effects picks the 3D effect by it (if it is installed)
+                    Log("Magazine " + name + " of " + ship + " explodes with the power " + blast.ToString("0.#") + " (" + BlastCoef.ToString("0.#") + " x the square root of the " + total.ToString("0") +
+                        " left in it, x " + BlastScale.ToString("0.##") + " built in" + (BlastMult != 1f ? ", x " + BlastMult.ToString("0.##") + " by the blast power option" : "") + "; the module's own power was " + _blastPower.ToString("0.#") + "; the strongest round " + strongest.ToString("0.#") + "). Rounds (count x power -> counted, each minus " + RoundCut + " but not under " + (RoundMinShare * 100f).ToString("0") + "%): " + parts);
+                }
+                else if (BlastMult != 1f || BlastScale != 1f)
+                {
+                    // no calculations here: the module's own power is scaled all the same
+                    float own = F(_fExpPower.GetValue(system));
+                    float blast = own * BlastScale;
+                    if (BlastMult != 1f) blast *= BlastMult;   // the option, on top of it
+                    _blastSys = system; _blastPower = own;
+                    _fExpPower.SetValue(system, blast); _blastSwapped = true;
+                    Log("Magazine " + name + " of " + ship + " explodes with the power " + blast.ToString("0.#") + " (the module's own power " + own.ToString("0.#") + ", x " + BlastScale.ToString("0.##") + " built in" +
+                        (BlastMult != 1f ? ", x " + BlastMult.ToString("0.##") + " by the blast power option" : "") + ")");
+                }
             }
             catch (Exception e) { Trace("SectionEffects.BeforeExplode: " + e.Message); }
             return true;
@@ -498,6 +596,16 @@ namespace AlternativeDamageModel
         public static void AfterExplode(object system)
         {
             _secRadius = 0f; _curMag = null;
+            if (_scorchNext)
+            {
+                _scorchNext = false;
+                try
+                {
+                    // the blast's power is in the system now (the ammunition-based one while it is swapped in, otherwise the module's own)
+                    if (BlastScorch.On && system != null && _fExpPower != null) BlastScorch.After(HitLog.ShipCompsOf(system), SectionIdx(system), F(_fExpPower.GetValue(system)));
+                }
+                catch (Exception e) { Trace("SectionEffects.AfterExplode (soot): " + e.Message); }
+            }
             if (AppDomain.CurrentDomain.GetData(BlastChannel) != null) Trace("SectionEffects: the explosion effect was not asked for during ExplodeSystem (no spawnEffect call, or Alternative Special Effects is not there / off)");
             AppDomain.CurrentDomain.SetData(BlastChannel, null);
             if (!_blastSwapped) return;
@@ -520,7 +628,7 @@ namespace AlternativeDamageModel
         static readonly ConditionalWeakTable<object, BlastInfo> Blasts = new ConditionalWeakTable<object, BlastInfo>();
         static object _curMag;                       // the magazine whose ExplodeSystem is running
         [ThreadStatic] static BlastInfo _ctx;        // the blast of a magazine being processed (Blastzone.OnHitUnit)
-        [ThreadStatic] static float _probSave, _ownFrac; [ThreadStatic] static bool _probScaled, _rollMag, _ownOn;
+        [ThreadStatic] static float _probSave, _ownFrac; [ThreadStatic] static bool _probScaled, _rollMag, _ownOn, _late;
         static Func<float, float, float> _origRandom;
         static System.Random _gameRnd;
 
@@ -641,13 +749,56 @@ namespace AlternativeDamageModel
             catch (Exception e) { _ownOn = false; Trace("SectionEffects.HitDisabledHook: " + e.Message); }
         }
 
+        static PropertyInfo _pInop, _pInopVal;
+        static bool IsInoperable(object system)
+        {
+            if (_pInop == null)
+                for (var t = system.GetType(); t != null && _pInop == null; t = t.BaseType) _pInop = t.GetProperty("Inoperable", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly);
+            if (_pInop == null) return false;
+            var v = _pInop.GetValue(system, null);
+            if (v == null) return false;
+            if (_pInopVal == null) _pInopVal = v.GetType().GetProperty("Value");
+            return _pInopVal != null && (bool)_pInopVal.GetValue(v, null);
+        }
+
+        /// <summary>
+        /// Prefix of BaseSystem.AddDamage: 1 = a magazine that is not destroyed yet but already out of order (a Medium level hit that switched it off without a roll, or a Severe one that did not roll).
+        /// The game rolls the explosion only for a system that still works, so such a magazine would reach 0 integrity with no roll at all: LatePost makes up for it.
+        /// </summary>
+        public static byte LatePre(object system)
+        {
+            try
+            {
+                if (!HitDisabled || system == null || !Ready(system) || !IsEnabled() || !IsMagazine(system) || IsDestroyed(system)) return 0;   // the option "Hits could set off disabled magazines"
+                return IsInoperable(system) ? (byte)1 : (byte)0;
+            }
+            catch (Exception e) { Trace("SectionEffects.LatePre: " + e.Message); return 0; }
+        }
+
+        /// <summary>Postfix of BaseSystem.AddDamage: the magazine that was out of order has just lost the rest of its integrity: the game's explosion roll is made now, as for a working one.</summary>
+        public static void LatePost(object system, byte was)
+        {
+            if (was == 0) return;
+            try
+            {
+                if (_ownOn || _mCheck == null || !IsDestroyed(system)) return;
+                object o;
+                if (Exploded.TryGetValue(system, out o) || ExpStart(system) > 0.0) return;
+                if (MagazineByAmmo && AmmoLeft(system) <= 0f) return;
+                _late = true;
+                try { _mCheck.Invoke(system, null); } finally { _late = false; }
+                if (ExpStart(system) > 0.0) Exploded.Add(system, system);
+            }
+            catch (Exception e) { _late = false; Trace("SectionEffects.LatePost: " + e.Message); }
+        }
+
         /// <summary>Prefix of BaseSystem.CheckSystemExplosion (the game's roll): the module's probability of a magazine x MagazineExplosionChance (x the share of a hit on a disabled one).</summary>
         public static void RollPre(object system)
         {
             _rollMag = false; _probScaled = false;
             try
             {
-                if (system == null || !Ready(system) || _fProb == null || !IsEnabled() || !IsMagazine(system)) return;
+                if ((!MagAny && ChanceMult == 1f) || system == null || !Ready(system) || _fProb == null || !IsEnabled() || !IsMagazine(system)) return;   // our magazine options all off: the game's roll is left alone
                 float mult = ChanceMult * (_ownOn ? _ownFrac : 1f);
                 _probSave = F(_fProb.GetValue(system)); _rollMag = true;
                 if (mult != 1f) { _fProb.SetValue(system, _probSave * mult); _probScaled = true; }
@@ -674,7 +825,7 @@ namespace AlternativeDamageModel
                     if (m != 1f) shipMult = ", the ship's chance multiplier after earlier explosions " + m.ToString("0.##");
                 }
                 catch { }
-                Log("Magazine " + (_fSysName == null ? "?" : _fSysName.GetValue(system)) + " of " + ShipOf(system) + ": explosion roll (" + (_ownOn ? "a hit on a disabled magazine, " + (_ownFrac * 100f).ToString("0.#") + "% of its whole integrity" : "the game's roll") +
+                Log("Magazine " + (_fSysName == null ? "?" : _fSysName.GetValue(system)) + " of " + ShipOf(system) + ": explosion roll (" + (_ownOn ? "a hit on a disabled magazine, " + (_ownFrac * 100f).ToString("0.#") + "% of its whole integrity" : _late ? "its integrity ran out while it was already out of order: the game skips the roll then, made here" : "the game's roll") +
                     "), chance " + (_probSave * mult).ToString("0.##") + "% (the module's " + _probSave.ToString("0.##") + "% x " + ChanceMult.ToString("0.##") + (_ownOn ? " x " + _ownFrac.ToString("0.###") : "") + shipMult + ", + the game's difficulty offset): " + (boom ? "it explodes" : disabledNow ? "no explosion, the magazine is disabled (integrity gone)" : "no explosion"));
             }
             catch (Exception e) { Trace("SectionEffects.RollPost: " + e.Message); }

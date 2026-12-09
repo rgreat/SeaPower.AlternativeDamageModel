@@ -88,6 +88,7 @@ namespace AlternativeDamageModel
         {
             const string H = "Hull", C = "Collisions", FF = "Fire", DC = "DC Teams", S = "Flooding", D = TUi, G = TGen;
             Add(D, "Damage Control tab", UiKey, "Detailed view", "applies at once", Kind.Bool, 0, 0, 0, true);
+            Add(D, "Damage Control tab", "UI/ShowAllSystems", "Show all systems", "undamaged too, applies at once", Kind.Bool, 0, 0, 0, true);
             Add(D, "Bottom panel", "UI/ColorWeaponStatus", "Weapon status colours", "amber: part inoperable, red: all, grey: disabled", Kind.Bool, 0, 0, 0, true);
             Add(D, "Map", "UI/ShowEnemyDamage", "Ship damage icons", "fire, water, hull, engine", Kind.Bool, 0, 0, 0, true);
             Add(D, ArrowsGroup, "UI/FloodingOneArrowAt", "Water: one arrow from", "% a second", Kind.Number, 0.01f, 0f, 10f, true);
@@ -112,6 +113,7 @@ namespace AlternativeDamageModel
             Add(TDbg, "Logging (BepInEx log)", "General/LogHeel", "List, trim and buoyancy", "", Kind.Bool, 0, 0, 0, true);
             Add(TDbg, "Logging (BepInEx log)", "General/Debug", "Debug trace", "", Kind.Bool, 0, 0, 0, true);
             AddAction(TDbg, "Tools", "Debug/ScreenshotTabs", "Screenshot all tabs now", StartShots);
+            Add(TDbg, "Tools", "Debug/ExplodeMagazineOnCtrlClick", "Ctrl + click explodes a magazine", "in the Damage Control list", Kind.Bool, 0, 0, 0, true);
             Add(TDbg, "Logging (BepInEx log)", "General/ProfilePerformance", "Hook times", "every 10 s into the debug trace", Kind.Bool, 0, 0, 0, true);
             Add(TDbg, "Visualisation (selected ship)", "General/ShowDeckCorners", "Deck point heights", "wave to hull-only deck, 10 points", Kind.Bool, 0, 0, 0, true);
             Add(TDbg, "Visualisation (selected ship)", "General/ShowHullCollider", "Hull collider (translucent)", "coll_hull* only", Kind.Bool, 0, 0, 0, true);
@@ -206,13 +208,16 @@ namespace AlternativeDamageModel
             Add(S, "Fire and leaks", "FireAndFlooding/FireReopenLimit", "Reopened up to", "% of the largest leak", Kind.Number, 5f, 0f, 100f);
             Add(S, "Full flooding", "FireAndFlooding/FullFloodSystems", "Systems out of order", "no repair while flooded", Kind.Bool, 0, 0, 0);
             Add(S, "Full flooding", "FireAndFlooding/FullFloodFireDecay", "Fire put out by water", "% a second · 0 = off", Kind.Number, 1f, 0f, 100f);
+            Add(S, "Full flooding", "FireAndFlooding/FullFloodFireAbove", "Fire above the water", "full flooding leaves 60%", Kind.Bool, 0, 0, 0);
             const string M = "Magazines";
             Add(M, "Magazine explosion", "FireAndFlooding/MagazineExplosion", "Fire could set off magazines", "fire over 50% · magazines with integrity left", Kind.Bool, 0, 0, 0);
             Add(M, "Magazine explosion", "FireAndFlooding/MagazineFireDisabled", "Fire could set off disabled magazines", "the same for those with integrity gone", Kind.Bool, 0, 0, 0);
             Add(M, "Magazine explosion", "FireAndFlooding/MagazineHitDisabled", "Hits could set off disabled magazines", "a new roll at every next hit or blast", Kind.Bool, 0, 0, 0);
             Add(M, "Magazine explosion", "FireAndFlooding/MagazineExplosionChance", "Magazine explosion chance", "× the module's probability · 1 = game", Kind.Number, 0.1f, 0f, 2f);
             Add(M, "Magazine blast", "FireAndFlooding/MagazineBlastByAmmo", "Magazine blast by ammunition", "6 × √ of the charges left; fire by power; empty = no blast", Kind.Bool, 0, 0, 0);
+            Add(M, "Magazine blast", "FireAndFlooding/MagazineBlastPower", "Magazine blast power", "× the power of the explosion · a built-in 0.4 stays · 2.5 = without it", Kind.Number, 0.1f, 0f, 5f);
             Add(M, "Magazine blast", "FireAndFlooding/SecondaryBlastSize", "Secondary blast size", "by the power of the blast; hurts the neighbours", Kind.Bool, 0, 0, 0);
+            Add(M, "Magazine blast", "FireAndFlooding/BlastScorch", "Blast scorches the hull", "soot as from a fire · strong blast = full at once", Kind.Bool, 0, 0, 0);
             Add(M, "Magazine blast", "FireAndFlooding/BlastNeighbourDamage", "Blast damage to neighbouring sections", "% · on top of the game's 0.6–0.9 · 100 = off", Kind.Number, 5f, 0f, 100f);
             Add(TFx, "Sinking and wreck", "Effects/KeepCentreOfMass", "Keep centre of mass", "when sinking starts (the game resets it)", Kind.Bool, 0, 0, 0, true);
             Add(TFx, "Sinking and wreck", "Effects/WreckDragFactor", "Wreck drag", "× the game's resistance to the horizontal movement of a destroyed ship", Kind.Number, 0.5f, 0f, 20f, true);
@@ -659,7 +664,7 @@ namespace AlternativeDamageModel
 
         static bool ModOnly(string key)
         {
-            return key == "FireAndFlooding/MagazineExplosionChance" || key == "FireAndFlooding/BlastNeighbourDamage" || key.StartsWith("FireAndFlooding/Unattended", StringComparison.Ordinal) || key == "FireAndFlooding/FireReopenLimit" || key == "FireAndFlooding/SmallShipSpeedUp" || key == "FireAndFlooding/BlockedHitFireChance" || key == "FireAndFlooding/GunFireSeverity" || key == "FireAndFlooding/ShellFireByPower" || key == "HullIntegrity/ArmorClasses" ||
+            return key == "FireAndFlooding/MagazineExplosionChance" || key == "FireAndFlooding/MagazineBlastPower" || key == "FireAndFlooding/BlastNeighbourDamage" || key.StartsWith("FireAndFlooding/Unattended", StringComparison.Ordinal) || key == "FireAndFlooding/FireReopenLimit" || key == "FireAndFlooding/SmallShipSpeedUp" || key == "FireAndFlooding/BlockedHitFireChance" || key == "FireAndFlooding/GunFireSeverity" || key == "FireAndFlooding/ShellFireByPower" || key == "HullIntegrity/ArmorClasses" ||
                    key == "DamageControlTeams/TeamHealth" || key == "DamageControlTeams/TeamHealthEnabled" || key == "DamageControlTeams/FatigueEnabled" || key == "DamageControlTeams/FatigueRecovery" || key == "DamageControlTeams/HitsInReserve" || key == "DamageControlTeams/HitsInReserveChance" || key == "Systems/NoEngineTeamEffectiveness" || key == "Systems/SeveralPriorities" || key == "FireAndFlooding/AutoCounterflood" || key == "DamageControlTeams/WoundChance" || key == "DamageControlTeams/WoundsAnyIntegrity" || key == "DamageControlTeams/ExhaustedMinutes" ||
                    key == "DamageControlTeams/SpeedRested" || key == "DamageControlTeams/SpeedTired" || key == "DamageControlTeams/SpeedExhausted" || key == "DamageControlTeams/HealthRegen" || key == "DamageControlTeams/FireWound" || key == "DamageControlTeams/WorkInjuries" || key == "DamageControlTeams/WorkInjuryChance" || key == "DamageControlTeams/WorkInjuryPower" ||
                    key == "DamageControlTeams/HitWound" || key == "DamageControlTeams/HealTime" || key == "DamageControlTeams/HealTimeSpread" || key == "DamageControlTeams/ConcussionChance" || key == "DamageControlTeams/FatigueMinutes" || key == "HullIntegrity/DamageSpill" || key == "HullIntegrity/CollisionDamage" || key == "HullIntegrity/CollisionMinSpeed" || key.StartsWith("Collisions/", StringComparison.Ordinal);
@@ -762,8 +767,8 @@ namespace AlternativeDamageModel
             "DamageControlTeams/SpeedRested", "DamageControlTeams/SpeedTired", "DamageControlTeams/SpeedExhausted",
             "FireAndFlooding/UnattendedFireGrowth", "FireAndFlooding/UnattendedFireTime", "FireAndFlooding/UnattendedFireGrowthRate", "FireAndFlooding/UnattendedFireMaxGrowth",
             "FireAndFlooding/TeamBlocksFireSpread", "FireAndFlooding/FireReopenLeaks", "FireAndFlooding/FireReopenLimit", "FireAndFlooding/SubmergedFireDecay", "FireAndFlooding/BlockedHitFireChance", "FireAndFlooding/GunFireSeverity", "FireAndFlooding/ShellFireByPower", "HullIntegrity/ArmorClasses",
-            "FireAndFlooding/FullFloodSystems", "FireAndFlooding/FullFloodFireDecay", "FireAndFlooding/MagazineExplosion", "FireAndFlooding/MagazineFireDisabled", "FireAndFlooding/MagazineHitDisabled", "FireAndFlooding/MagazineBlastByAmmo", "FireAndFlooding/SecondaryBlastSize", "HullIntegrity/DamageSpill", "HullIntegrity/CollisionDamage", "HullIntegrity/CollisionMinSpeed", "Collisions/BowStrength", "Collisions/Braking", "Collisions/Enabled", "Collisions/AIShips", "Collisions/WaterResistance", "Collisions/Flooding", "Collisions/GripPress", "Collisions/PushApart", "Collisions/OwnHelicopters", "Systems/NoEngineTeamEffectiveness", "Systems/SeveralPriorities", "FireAndFlooding/AutoCounterflood",
-            "UI/DetailedView", "UI/ColorWeaponStatus", "UI/ShowEnemyDamage",
+            "FireAndFlooding/FullFloodSystems", "FireAndFlooding/FullFloodFireDecay", "FireAndFlooding/FullFloodFireAbove", "FireAndFlooding/MagazineExplosion", "FireAndFlooding/MagazineFireDisabled", "FireAndFlooding/MagazineHitDisabled", "FireAndFlooding/MagazineBlastByAmmo", "FireAndFlooding/SecondaryBlastSize", "FireAndFlooding/BlastScorch", "HullIntegrity/DamageSpill", "HullIntegrity/CollisionDamage", "HullIntegrity/CollisionMinSpeed", "Collisions/BowStrength", "Collisions/Braking", "Collisions/Enabled", "Collisions/AIShips", "Collisions/WaterResistance", "Collisions/Flooding", "Collisions/GripPress", "Collisions/PushApart", "Collisions/OwnHelicopters", "Systems/NoEngineTeamEffectiveness", "Systems/SeveralPriorities", "FireAndFlooding/AutoCounterflood",
+            "UI/DetailedView", "UI/ShowAllSystems", "Debug/ExplodeMagazineOnCtrlClick", "UI/ColorWeaponStatus", "UI/ShowEnemyDamage",
         };
 
         static string GameText(Field f)

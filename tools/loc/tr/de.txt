@@ -796,3 +796,29 @@
 796|Feuer über 50 % · Munitionskammern mit Restintegrität
 797|dasselbe für Kammern ohne Integrität
 798|× Wahrscheinlichkeit des Moduls · 1 = Spiel
+799|Treffer können deaktivierte Magazine zünden: Ein deaktiviertes Magazin, das nicht explodiert ist, kann durch weitere Treffer oder Explosionen noch gezündet werden: Jeder würfelt neu, und je mehr Schaden, desto wahrscheinlicher. Ein früher abgeschaltetes Magazin würfelt auch, wenn seine Integrität aufgebraucht ist. Das Spiel würfelt nur einmal.
+800|Feuer über Wasser: Auf einem Schiff mit Deckshöhen lässt volle Flutung 60% eines Feuers übrig (der Aufbau liegt über der See). Eine Deckskante unter Wasser senkt das für jede der beiden Seiten: die Endsektionen auf 30% und 0%, die neben der Mitte auf 40% und 20%. Braucht „Fire put out by water“.
+801|Feuer über Wasser
+802|volle Flutung lässt 60%
+803|Feuer über Wasser: Auf einem Schiff mit Deckshöhen lässt volle Flutung 60% eines Feuers übrig (der Aufbau liegt über der See). Eine Deckskante unter Wasser senkt das für jede der beiden Seiten: die Endsektionen auf 30% und 0%, die neben der Mitte auf 40% und 20%, die mittlere auf 50% und 40%. Braucht „Fire put out by water“.
+804|Listet auf dem Damage-Control-Panel alle Systeme einer Sektion auf, auch unbeschädigte (das Spiel zeigt nur beschädigte). Wirkt sofort. Aus = Liste des Spiels.
+805|Alle Systeme zeigen
+806|auch unbeschädigte, wirkt sofort
+807|Debug: Strg + Linksklick auf den Text eines Magazins in der Damage-Control-Liste sprengt es (die eigene Explosion des Spiels für dieses Magazin, mit der Druckwelle des Mods, ihrem Schaden und Feuer und dem 3D-Effekt von Alternative Special Effects), mit der Stärke aus „ExplodeMagazinePower“. Aus = kein Klick.
+808|Debug: die Sprengkraft eines Magazins, das per Strg + Klick explodiert (Effekt: ab 110 die große Schiffsexplosion, ab 245 die Munitionsschiff-Explosion, größer bis 850).
+809|Stärke dieser Explosion
+810|Strg + Klick sprengt ein Magazin
+811|110 groß, 245 Munitionsschiff
+812|in der Damage-Control-Liste
+813|Debug: Strg + Linksklick auf den Text eines Magazins in der Damage-Control-Liste sprengt es (die eigene Explosion des Spiels für dieses Magazin, mit der Druckwelle des Mods, ihrem Schaden und Feuer und dem 3D-Effekt von Alternative Special Effects), mit der Stärke aus „Stärke dieser Explosion“. Aus = kein Klick.
+814|Debug: Strg + Linksklick auf den Text eines Magazins in der Damage-Control-Liste sprengt es (die eigene Explosion des Spiels für dieses Magazin, mit der Druckwelle des Mods, ihrem Schaden und Feuer und dem 3D-Effekt von Alternative Special Effects), genau wie bei einer echten Explosion. Aus = kein Klick.
+815|Die Explosion eines Munitionslagers hinterlässt am Rumpf denselben Ruß wie ein Feuer (die eigenen Brandspuren des Spiels an den Brandpunkten der Sektion; eine starke Explosion auch an den Nachbarsektionen). Explosionsstärke ab 110 (große Explosion): sofort voller Ruß; von 20 bis 110 ein Teil davon, den das durch die Explosion ausgelöste Feuer wie gewohnt vollendet; unter 20: keiner. Reparaturen wischen ihn wie den Ruß eines Feuers weg. Aus = Ruß nur von Bränden, wie im Spiel.
+816|Explosion verrußt den Rumpf
+817|Ruß wie bei Feuer · starke Explosion = sofort voll
+818|Kraft der Munitionsexplosion: ein Multiplikator auf die Gesamtkraft einer Munitionskammerexplosion nach allen Berechnungen (die der übrig gebliebenen Munition, oder die eigene Kraft des Moduls, wenn MagazineBlastByAmmo aus ist). Ein eingebautes 0,4 wird ebenfalls multipliziert: die Explosionen des Modells erwiesen sich als zu stark, daher geht eine Munitionskammer bei 1.0 mit 40% der berechneten Kraft hoch; 0.5 = 20% davon, 2.0 = 80%, 2.5 = die berechnete Kraft ohne 0,4 (das eingebaute Profil Base Game stellt das ein). Nur Munitionskammern: die anderen Explosionen (ein Treibstofftank und der Rest) behalten ihre Kraft. Splash, das Feuer, das die Explosion setzt, und der 3D-Effekt folgen der skalierten Kraft.
+819|Unter Wasser {0} m: −{1}%/s
+820|Wasser {0} hält das Feuer bei {1}
+821|Wasser {0} löscht das Feuer: −{1}%/s
+822|der Aufbau liegt über dem Meer
+823|Kraft der Munitionsexplosion
+824|× die Kraft der Explosion · ein eingebautes 0,4 bleibt · 2.5 = ohne es

@@ -796,3 +796,29 @@
 796|feu au-dessus de 50 % · soutes avec intégrité restante
 797|idem pour celles sans intégrité
 798|× probabilité du module · 1 = jeu
+799|Les coups peuvent déclencher des soutes hors service : une soute hors service qui n'a pas explosé peut encore être déclenchée par les coups ou explosions suivants : chacun relance, et plus les dégâts sont grands, plus c'est probable. Une soute désactivée plus tôt lance aussi quand son intégrité s'épuise. Le jeu ne lance qu'une fois.
+800|Feu au-dessus de l'eau : sur un navire avec niveaux de pont, l'inondation totale laisse 60% d'un feu (la superstructure est au-dessus de la mer). Un bord de pont sous la mer l'abaisse pour chacun des deux côtés : sections d'extrémité à 30% puis 0%, sections voisines du milieu à 40% puis 20%. Nécessite « Fire put out by water ».
+801|Feu au-dessus de l'eau
+802|l'inondation totale laisse 60%
+803|Feu au-dessus de l'eau : sur un navire avec niveaux de pont, l'inondation totale laisse 60% d'un feu (la superstructure est au-dessus de la mer). Un bord de pont sous la mer l'abaisse pour chacun des deux côtés : sections d'extrémité à 30% puis 0%, sections voisines du milieu à 40% puis 20%, section centrale à 50% puis 40%. Nécessite « Fire put out by water ».
+804|Affiche dans le panneau de contrôle des avaries tous les systèmes d'une section, même intacts (le jeu ne liste que les endommagés). Effet immédiat. Désactivé = liste du jeu.
+805|Afficher tous les systèmes
+806|même intacts, effet immédiat
+807|Débogage : Ctrl + clic gauche sur le texte d'une soute de la liste Contrôle des avaries la fait exploser (l'explosion propre du jeu pour cette soute, avec le souffle du mod, ses dégâts et son feu, et l'effet 3D d'Alternative Special Effects), avec la puissance de « ExplodeMagazinePower ». Désactivé = pas de clic.
+808|Débogage : la puissance de l'explosion d'une soute déclenchée par Ctrl + clic (effet : dès 110 la grande explosion de navire, dès 245 celle d'un navire à munitions, plus grande jusqu'à 850).
+809|Puissance de cette explosion
+810|Ctrl + clic fait exploser une soute
+811|110 grande, 245 navire à munitions
+812|dans la liste Contrôle des avaries
+813|Débogage : Ctrl + clic gauche sur le texte d'une soute de la liste Contrôle des avaries la fait exploser (l'explosion propre du jeu pour cette soute, avec le souffle du mod, ses dégâts et son feu, et l'effet 3D d'Alternative Special Effects), avec la puissance de « Puissance de cette explosion ». Désactivé = pas de clic.
+814|Débogage : Ctrl + clic gauche sur le texte d'une soute de la liste Contrôle des avaries la fait exploser (l'explosion propre du jeu pour cette soute, avec le souffle du mod, ses dégâts et son feu, et l'effet 3D d'Alternative Special Effects), exactement comme lors d'une vraie explosion. Désactivé = pas de clic.
+815|L'explosion d'une soute à munitions laisse sur la coque la même suie qu'un incendie (les traces de brûlure du jeu aux points de feu de la section ; une forte explosion aussi sur les sections voisines). Puissance d'explosion de 110 et plus (grosse explosion) : suie complète aussitôt ; de 20 à 110 une partie, que l'incendie déclenché par l'explosion achève comme d'habitude ; moins de 20 : aucune. Les réparations l'effacent comme celle du feu. Désactivé = suie seulement des incendies, comme dans le jeu.
+816|L'explosion noircit la coque
+817|suie comme un incendie · forte explosion = complète aussitôt
+818|Puissance d'explosion des soutes : un multiplicateur de la puissance totale de l'explosion d'une soute après tous les calculs (celle des munitions restantes, ou la puissance propre du module quand MagazineBlastByAmmo est désactivée). Un 0,4 intégré est également multiplié : les explosions du modèle se sont révélées trop fortes, donc avec l'option à 1.0 une soute explose avec 40% de la puissance calculée ; 0.5 = 20% de celle-ci, 2.0 = 80%, 2.5 = la puissance calculée sans le 0,4 (le profil intégré Base Game le règle ainsi). Soutes seulement : les autres explosions (un réservoir de carburant et le reste) gardent leur puissance. L'éclat, le feu que l'explosion allume et l'effet 3D suivent la puissance ajustée.
+819|Sous l'eau {0} m : −{1}%/s
+820|L'eau {0} maintient le feu à {1}
+821|L'eau {0} éteint le feu : −{1}%/s
+822|la superstructure est au-dessus de la mer
+823|Puissance d'explosion des soutes
+824|× la puissance de l'explosion · un 0,4 intégré reste · 2.5 = sans lui

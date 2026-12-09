@@ -63,10 +63,36 @@ namespace AlternativeDamageModel
             {
                 // the tab opened / another unit shown: work at once (the next frame), not at the next quarter-second tick
                 try { fe.IsVisibleChanged += OnViewVisible; } catch (Exception e) { Trace("IsVisibleChanged: " + e.Message); }
+                try { fe.PreviewMouseLeftButtonDown += OnViewClick; } catch (Exception e) { Trace("PreviewMouseLeftButtonDown: " + e.Message); }
                 try { fe.DataContextChanged += OnViewContext; } catch (Exception e) { Trace("DataContextChanged: " + e.Message); }
             }
             Kick();
             Trace("Damage Control view created");
+        }
+
+        /// <summary>[Debug] ExplodeMagazineOnCtrlClick (set from the config).</summary>
+        public static bool ExplodeOnClick;
+
+        /// <summary>[Debug] Ctrl + left click on the text of a magazine in the list explodes it (SectionEffects.DebugExplode); the line is not selected then.</summary>
+        static void OnViewClick(object sender, MouseButtonEventArgs e)
+        {
+            if (!ExplodeOnClick) return;
+            try
+            {
+                if (!(UnityEngine.Input.GetKey(UnityEngine.KeyCode.LeftControl) || UnityEngine.Input.GetKey(UnityEngine.KeyCode.RightControl))) return;
+                FrameworkElement fe = null;
+                var view = sender as UIElement;
+                if (view != null) { var hit = VisualTreeHelper.HitTest(view, e.GetPosition(view)); fe = hit.VisualHit as FrameworkElement; }
+                if (fe == null) fe = e.Source as FrameworkElement;
+                object dc = fe == null ? null : fe.DataContext;
+                if (dc == null || dc.GetType().Name != "DamageSummary") { Trace("Ctrl + click: not a line of the list (" + (fe == null ? "no element" : fe.GetType().Name + ", data " + (dc == null ? "none" : dc.GetType().Name)) + ")"); return; }
+                var f = dc.GetType().GetField("system", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+                var sys = f == null ? null : f.GetValue(dc);
+                if (sys == null) return;   // a Flooding / Fire line
+                if (!SectionEffects.DebugExplode(sys)) { Trace("Ctrl + click: that system is not a magazine"); return; }
+                e.Handled = true;
+            }
+            catch (Exception ex) { Trace("Ctrl + click: " + ex.Message); }
         }
 
         static void OnViewVisible(object sender, DependencyPropertyChangedEventArgs e)
@@ -464,6 +490,7 @@ namespace AlternativeDamageModel
                 c.List = ics[i];
                 try { if (c.List != null) c.Column = Grid.GetColumn(c.List); } catch { }
                 HookSystemTips(c.List);
+                try { HaloStyle(c.List); } catch (Exception ex) { Trace("HaloStyle: " + ex.Message); }
 
                 // the Flooding / Fire rows, if their template is in the visual tree (otherwise: text mode, see RenderRows)
                 FindRows(c, view);

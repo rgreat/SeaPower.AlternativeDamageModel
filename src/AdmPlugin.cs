@@ -37,7 +37,7 @@ namespace AlternativeDamageModel
     {
         public const string PluginGuid = "com.rgreat.seapower.alternativedamagemodel";
         public const string PluginName = "Alternative Damage Model";
-        public const string PluginVersion = "2.3.0";
+        public const string PluginVersion = "2.4.0";
 
         /// <summary>Build number (UTC build time, yyyyMMdd.HHmm) stamped into the dll by the csproj; shows which dll is running.</summary>
         public static readonly string BuildId = ReadBuildId();
@@ -77,7 +77,7 @@ namespace AlternativeDamageModel
 
         ConfigEntry<string> _langEntry;
         ConfigEntry<bool> _profEntry;
-        ConfigEntry<bool> _enemyDmgEntry, _debugEntry, _logShipsEntry, _logFiresEntry, _logHeelEntry, _uiEntry, _weaponColorEntry, _admEntry, _deckCornersEntry, _showHullEntry, _fixTrimTcEntry;
+        ConfigEntry<bool> _explodeClickEntry, _showAllEntry, _enemyDmgEntry, _debugEntry, _logShipsEntry, _logFiresEntry, _logHeelEntry, _uiEntry, _weaponColorEntry, _admEntry, _deckCornersEntry, _showHullEntry, _fixTrimTcEntry;
         ConfigEntry<string> _deckMethodEntry;
         ConfigEntry<string> _shipViewEntry;
         static bool _fixTrimTc = true;
@@ -91,8 +91,8 @@ namespace AlternativeDamageModel
         static string _xamlDir;
         ConfigEntry<string> _noDeckEntry;
         ConfigEntry<Factor> _reopenEntry, _reopenLimitEntry, _fullFireEntry, _fireEffEntry;
-        ConfigEntry<bool> _fullSystemsEntry, _spillEntry, _magBlastEntry, _magAmmoEntry, _secSizeEntry, _magFireDisEntry, _magHitDisEntry;
-        ConfigEntry<Factor> _magChanceEntry, _neighbourEntry;
+        ConfigEntry<bool> _fullSystemsEntry, _fireAboveEntry, _spillEntry, _magBlastEntry, _magAmmoEntry, _secSizeEntry, _magFireDisEntry, _magHitDisEntry, _scorchEntry;
+        ConfigEntry<Factor> _magChanceEntry, _neighbourEntry, _magBlastPowerEntry;
         static HashSet<string> _noDeck = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         ConfigEntry<Factor> _mWarEntry, _mCivEntry, _mSubEntry, _shellVulnEntry, _fireVulnEntry, _floodVulnEntry,
                             _uiFloodOne, _uiFloodTwo, _uiFireOne, _uiFireTwoUp, _uiFireTwoDown;
@@ -373,6 +373,8 @@ namespace AlternativeDamageModel
                 "A flooded section (75% of water or more in one of its compartments, or 50% or more in the section as a whole): its systems are brought down to severe damage, made inoperable and cannot be repaired while it stays flooded.");
             _fullFireEntry = Pcfg.Bind("FireAndFlooding", "FullFloodFireDecay", new Factor(10f),
                 "Water in a section limits its fire: it cannot be stronger than (100 - the section's water %) of the maximum. A stronger fire falls to that limit at this % of the maximum per second. 0 = off.");
+            _fireAboveEntry = Pcfg.Bind("FireAndFlooding", "FullFloodFireAbove", true,
+                "Fire above the water: on a ship with deck levels full flooding leaves 60% of a fire (the superstructure is above the sea). A deck edge under the sea lowers that for each of the two sides: the end sections to 30% and 0%, the ones next to the middle to 40% and 20%, the middle one to 50% and 40%. Needs Fire put out by water.");
             _magBlastEntry = Pcfg.Bind("FireAndFlooding", "MagazineExplosion", true,
                 "Fire could set off magazines. In a section whose fire is over 50% of the maximum, one roll per section sets off a random number of the magazines that still work: " +
                 "the chance is 0.5% (fire 50%) to 1% (fire 100%) per 10 seconds, plus 0 to 1% by how much of the section's hull is destroyed (the mean of its two sides; 75% destroyed = the full 1%). " +
@@ -380,11 +382,15 @@ namespace AlternativeDamageModel
             _magFireDisEntry = Pcfg.Bind("FireAndFlooding", "MagazineFireDisabled", true,
                 "Fire could set off disabled magazines: the same roll for the magazines that are disabled (their integrity is gone, but they did not explode). Off = a disabled magazine is not touched by fire.");
             _magHitDisEntry = Pcfg.Bind("FireAndFlooding", "MagazineHitDisabled", true,
-                "Hits could set off disabled magazines: a disabled magazine (its integrity is gone, but it did not explode) is rolled again at every next hit or blast on it. " +
-                "The chance is the module's explosion probability x Magazine explosion chance x the share of the whole magazine's integrity that the hit would take (at most 1). The game does not roll again.");
+                "Hits could set off disabled magazines: a disabled magazine that has not exploded can still be set off by the next hits or blasts: each one rolls again, and the more damage it does, the likelier. " +
+                "A magazine switched off earlier also gets its roll as its integrity runs out. The game rolls only once.");
             _magChanceEntry = Pcfg.Bind("FireAndFlooding", "MagazineExplosionChance", new Factor(0.5f),
                 "Magazine explosion chance: how many times the module's explosion probability (80%, a weapon magazine 50%) is multiplied when a magazine is rolled. 1.0 = as in the game, 0 = never, 2.0 = twice as likely. " +
                 "The game's difficulty offset and its halving of the chance after every explosion on the ship stay.");
+            _magBlastPowerEntry = Pcfg.Bind("FireAndFlooding", "MagazineBlastPower", new Factor(1f),
+                "Magazine blast power: a multiplier on the total power of a magazine explosion after all the calculations (the one by the ammunition left, or the module's own power when MagazineBlastByAmmo is off). " +
+                "A built-in 0.4 is multiplied in as well: the blasts of the model proved too strong, so with the option 1.0 a magazine goes off with 40% of the computed power; 0.5 = 20% of it, 2.0 = 80%, 2.5 = the computed power with no 0.4 (the built-in profile Base Game sets that). " +
+                "Magazines only: the other explosions (a fuel tank and the rest) keep their power. The splash, the fire the blast sets and the 3D effect follow the scaled power.");
             _neighbourEntry = Pcfg.Bind("FireAndFlooding", "BlastNeighbourDamage", new Factor(50f),
                 "Blast damage to neighbouring sections: the share (%) of the damage of a magazine blast that the compartments and systems other than the hit one get, on top of the game's own random 0.6 to 0.9 for them. " +
                 "Which of them the blast reaches is decided by Secondary blast size. 100 = only the game's reduction.");
@@ -394,6 +400,9 @@ namespace AlternativeDamageModel
                 "The blast always sets the compartments it reaches on fire: 5% of the section's maximum at power 30, 100% at power 1000 and over. " +
                 "The bigger the blast, the bigger the explosion effect (Alternative Special Effects chooses it; without that mod the game's effect is shown). An empty magazine does not explode. " +
                 "Off = the fixed blast of the magazine's module and the game's fire chance, as in the game.");
+            _scorchEntry = Pcfg.Bind("FireAndFlooding", "BlastScorch", true,
+                "The blast of a magazine leaves the same soot on the hull as a fire does (the game's own scorch marks on the fire points of the section; a strong blast also on the neighbouring sections). " +
+                "Blast power 110 and over (a large explosion): full soot at once; from 20 to 110 part of it, and the fire that the blast starts finishes it as usual; under 20: none. Repairs wipe it like the fire's. Off = soot only from fires, as in the game.");
             _secSizeEntry = Pcfg.Bind("FireAndFlooding", "SecondaryBlastSize", true,
                 "The splash of a secondary explosion (a magazine, a fuel tank, a cargo hold and so on blowing up) has a size that depends on the power of the blast, the way a warhead's does " +
                 "(power 10 = 3 m across, 30 = 8 m, 60 = 15 m, 100 = 24 m, up to 30 m), so it damages the neighbouring compartments and systems, the nearer the harder. " +
@@ -633,6 +642,11 @@ namespace AlternativeDamageModel
                 "switched off, empty or sensors off - grey. The colours are those of Alternative Weapons Control; with it installed, " +
                 "the lines show its states in its words and colours, ready (green) and engaging (blue) too, and the target after an arrow.");
             Rgreat.Hub.StatusPanel.JoinSetting(_weaponColorEntry.Value, v => { _weaponColorEntry.Value = v; });   // one setting with Weapons Control
+            _explodeClickEntry = Cfg.Bind("Debug", "ExplodeMagazineOnCtrlClick", false,
+                "Debug: Ctrl + left click on the text of a magazine in the Damage Control list explodes it (the game's own explosion of that magazine, with the mod's blast, its damage and fire, " +
+                "and the 3D effect of Alternative Special Effects), exactly as when it really blows up. Off = no such click.");
+            _showAllEntry = Cfg.Bind("UI", "ShowAllSystems", false,
+                "Lists every system of a section on the Damage Control panel, undamaged ones too (the game lists only the damaged). Takes effect at once. Off = the game's list.");
             _enemyDmgEntry = Cfg.Bind("UI", "ShowEnemyDamage", true,
                 "Four small icons under a ship's icon on the map (yours too): fire (the fires' total strength), water, hull (as classed on the Damage Control panel) " +
                 "- on your own ship hull damage that cannot be welded any more and water that cannot be pumped out are not shown (a contact's repair plans are not known) - " +
@@ -936,8 +950,8 @@ namespace AlternativeDamageModel
             SectionEffects.ReopenLimit = Math.Max(0f, Math.Min(100f, _reopenLimitEntry.Value.V));
             SectionEffects.SystemsOut = _fullSystemsEntry.Value;
             SectionEffects.MagazineBlast = _magBlastEntry.Value; SectionEffects.MagazineByAmmo = _magAmmoEntry.Value; SectionEffects.SecondarySize = _secSizeEntry.Value;
-            SectionEffects.FireDisabled = _magFireDisEntry.Value; SectionEffects.HitDisabled = _magHitDisEntry.Value;
-            SectionEffects.ChanceMult = Math.Max(0f, Math.Min(2f, _magChanceEntry.Value.V)); SectionEffects.NeighbourShare = Math.Max(0f, Math.Min(100f, _neighbourEntry.Value.V)) / 100f;
+            BlastScorch.On = _scorchEntry.Value; SectionEffects.FireDisabled = _magFireDisEntry.Value; SectionEffects.HitDisabled = _magHitDisEntry.Value;
+            SectionEffects.ChanceMult = Math.Max(0f, Math.Min(2f, _magChanceEntry.Value.V)); SectionEffects.NeighbourShare = Math.Max(0f, Math.Min(100f, _neighbourEntry.Value.V)) / 100f; SectionEffects.BlastMult = Math.Max(0f, Math.Min(5f, _magBlastPowerEntry.Value.V));
             DamageSpill.Enabled = _spillEntry.Value;
             Collisions.Strength = Math.Max(0f, _collisionEntry.Value.V);
             Collisions.MinSpeed = Math.Max(0f, _collisionMinEntry.Value.V);
@@ -946,6 +960,7 @@ namespace AlternativeDamageModel
             Collisions.WaterResistance = Math.Max(0f, _waterEntry.Value.V); Collisions.AIShips = _collAiEntry.Value; Collisions.DamageOn = _collOnEntry.Value; Collisions.PushApart = _pushEntry.Value; OwnHelicopters.On = _ownHeliEntry.Value;
             Collisions.FloodVuln = _floodVuln;
             SectionEffects.FireDecay = Math.Max(0f, _fullFireEntry.Value.V);
+            SectionEffects.FireAbove = _fireAboveEntry.Value;
             DcTeams.FireWorkEff = Math.Max(0f, Math.Min(100f, _fireEffEntry.Value.V)) / 100f;
             var nd = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (var n in (_noDeckEntry.Value ?? "").Split(new[] { ',', ';' }, StringSplitOptions.RemoveEmptyEntries)) { var t = n.Trim(); if (t.Length > 0) nd.Add(t); }
@@ -1017,6 +1032,8 @@ namespace AlternativeDamageModel
             _weaponColor = _weaponColorEntry.Value;
             Rgreat.Hub.StatusPanel.SetSetting(_weaponColor);   // the other mod follows (nothing happens when it is the shared value already)
             _enemyDmg = _enemyDmgEntry.Value;
+            DamageControlUi.ShowAllFlag.Instance.ShowAll = _showAllEntry.Value;
+            DamageControlUi.ExplodeOnClick = _explodeClickEntry.Value;
             try { ApplyUiSettings(); } catch (Exception e) { Trace("ApplyUiSettings: " + e.Message); }
 
             var map = new Dictionary<string, float>(StringComparer.OrdinalIgnoreCase);
@@ -1273,6 +1290,8 @@ namespace AlternativeDamageModel
         static bool ExplodePreHook(object __instance) { if (!SectionEffects.BeforeExplode(__instance)) return false; HitLog.ExplodePre(__instance); return true; }
         static void BlastPreHook(object __instance) { SectionEffects.BlastPre(__instance); }
         static bool FireAddPre(object __instance, ref float __0, ref float __1) { return SectionEffects.FirePre(__instance, ref __0, ref __1); }
+        static void LateAddPre(object __instance, out byte __state) { __state = SectionEffects.LatePre(__instance); }
+        static void LateAddPost(object __instance, byte __state) { SectionEffects.LatePost(__instance, __state); }
         static void SysNeighbourPre(object __instance, ref float __0) { SectionEffects.DamagePre(__instance, ref __0); }
         static void RollPreHook(object __instance) { SectionEffects.RollPre(__instance); }
         static void FireCheckPost(object __instance) { SectionEffects.FireCheck(__instance); }
@@ -1387,6 +1406,7 @@ namespace AlternativeDamageModel
                 if (tBaseSys != null)
                 {
                     Patch(harmony, tBaseSys.GetMethod("AddDamage", all, null, new[] { typeof(float) }, null), "SysNeighbourPre", null, null, "BaseSystem.AddDamage (blast damage to the other sections)", ref ok, ref failed);
+                    Patch(harmony, tBaseSys.GetMethod("AddDamage", all, null, new[] { typeof(float) }, null), "LateAddPre", "LateAddPost", null, "BaseSystem.AddDamage (the explosion roll of a magazine out of order)", ref ok, ref failed);
                     Patch(harmony, tBaseSys.GetMethod("CheckSystemExplosion", all), "RollPreHook", "RollPostHook", "ExplodeDelayTranspiler", "BaseSystem.CheckSystemExplosion (Magazine explosion chance, explosion at once)", ref ok, ref failed);
                     var tComps = asm.GetType("SeaPower.Compartments");
                     if (tComps != null) Patch(harmony, tComps.GetMethod("CheckFire", all), null, "FireCheckPost", null, "Compartments.CheckFire (fire sets off magazines)", ref ok, ref failed);
@@ -2210,6 +2230,10 @@ namespace AlternativeDamageModel
             int before = ok;
             if (setter != null && tSum.GetField("_damageIntensity", all) != null)
                 Patch(harmony, setter.GetSetMethod(true), "DcIntensityPrefix", null, null, "DamageSummary.DamageIntensity", ref ok, ref failed);
+            // [UI] ShowAllSystems: the X ("destroyed, cannot be repaired") is bound to IsUnrepairable; a system that is not damaged now (listed only by that option) has none
+            var unrep = tSum == null ? null : tSum.GetProperty("IsUnrepairable", all);
+            if (unrep != null && tSum.GetField("_damageIntensity", all) != null)
+                Patch(harmony, unrep.GetGetMethod(true), null, "UnrepairablePost", null, "DamageSummary.IsUnrepairable (no X on a system that is not damaged)", ref ok, ref failed);
             DamageControlUi.StableRows = ok > before;
             if (!DamageControlUi.StableRows) Warn("DamageSummary.DamageIntensity not patched: the Flooding / Fire rows use plain + / - marks.");
             _uiReady = true;
@@ -2746,6 +2770,8 @@ namespace AlternativeDamageModel
             }
             catch (Exception e) { Trace("DcLoadPostfix: " + e.Message); }
         }
+        static void UnrepairablePost(ref bool __result, int ____damageIntensity) { if (__result && ____damageIntensity == 0 && DamageControlUi.ShowAllFlag.Instance.ShowAll) __result = false; }
+
         static bool DcAllocPrefix(object __instance) { return DcControl.AllocPrefix(__instance); }
 
         /// <summary>Skips setting an unchanged DamageIntensity (see PatchUi), and a change between the stages of a Flooding row. Only while the detailed view is on.</summary>
