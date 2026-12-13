@@ -23,10 +23,34 @@
     <BepInExCore Condition="'$(BepInExCore)' == ''">$(GameDir)\BepInEx\core</BepInExCore>
     <!-- Anchor Chain Workshop item 3380210757 (Sea Power app id 1286220) -->
     <AnchorChainDll Condition="'$(AnchorChainDll)' == ''">$(GameDir)\..\..\workshop\content\1286220\3380210757\AnchorChain.dll</AnchorChainDll>
+    <!-- Chat sandboxes: the hub cloned next to a SeaPower.GameFiles clone (branch Release or StableBeta) and
+         the refs\ folder of the hub replace the Steam layout. These overrides fire only when the
+         paths above do not exist; a normal Steam install keeps its own paths. -->
+    <ManagedDir Condition="!Exists('$(ManagedDir)') And Exists('..\..\SeaPower.GameFiles\Managed')">..\..\SeaPower.GameFiles\Managed</ManagedDir>
+    <BepInExCore Condition="!Exists('$(BepInExCore)') And Exists('..\refs\BepInExCore')">..\refs\BepInExCore</BepInExCore>
+    <AnchorChainDll Condition="!Exists('$(AnchorChainDll)') And Exists('..\refs\AnchorChain.dll')">..\refs\AnchorChain.dll</AnchorChainDll>
   </PropertyGroup>
 
   <ItemGroup>
     <Compile Include="src\*.cs" />
+  </ItemGroup>
+
+  <!-- Shared rgreat settings kit (the SeaPower.AlternativeBase repository). Standalone clones of this
+       repository compile the kit copies inside src\; the SeaPower.All hub keeps the kit once, in the
+       sibling AlternativeBase folder, so a file that is not in src\ is compiled from there.
+       StatusHub / StatusPanel belong only to this mod and to Alternative Weapons Control. -->
+  <PropertyGroup>
+    <AltBaseRoot Condition="Exists('..\AlternativeBase\src\SettingsKit.cs')">..\AlternativeBase</AltBaseRoot>
+    <AltBaseRoot Condition="'$(AltBaseRoot)' == '' And Exists('..\seapower.alternativebase\src\SettingsKit.cs')">..\seapower.alternativebase</AltBaseRoot>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(AltBaseRoot)' != ''">
+    <Compile Include="$(AltBaseRoot)\src\SettingsKit.cs" Link="src\SettingsKit.cs" Condition="!Exists('src\SettingsKit.cs')" />
+    <Compile Include="$(AltBaseRoot)\src\TabScroll.cs" Link="src\TabScroll.cs" Condition="!Exists('src\TabScroll.cs')" />
+    <Compile Include="$(AltBaseRoot)\src\SettingsShotKit.cs" Link="src\SettingsShotKit.cs" Condition="!Exists('src\SettingsShotKit.cs')" />
+    <Compile Include="$(AltBaseRoot)\src\SettingsHub.cs" Link="src\SettingsHub.cs" Condition="!Exists('src\SettingsHub.cs')" />
+    <Compile Include="$(AltBaseRoot)\src\DeckPoints.cs" Link="src\DeckPoints.cs" Condition="!Exists('src\DeckPoints.cs')" />
+    <Compile Include="$(AltBaseRoot)\src\StatusHub.cs" Link="src\StatusHub.cs" Condition="!Exists('src\StatusHub.cs')" />
+    <Compile Include="$(AltBaseRoot)\src\StatusPanel.cs" Link="src\StatusPanel.cs" Condition="!Exists('src\StatusPanel.cs')" />
   </ItemGroup>
 
   <ItemGroup>
