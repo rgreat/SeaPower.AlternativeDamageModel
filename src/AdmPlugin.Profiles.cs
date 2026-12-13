@@ -63,6 +63,10 @@ namespace AlternativeDamageModel
     ///  - The player's own: StreamingAssets/user/AlternativeDamageControl/Profiles/name.cfg.
     /// When the values in use no longer match a built-in profile (changed in the game's settings window, in the .cfg or by a
     /// configuration manager), they are kept as the profile "Custom"; a player's own profile is simply saved with them.
+    /// A profile of the player's own follows the defaults a release changes for the settings it still keeps at the old default
+    /// (TakeChangedDefaults): installing a release with new built-in values reaches the copies too, the player's own edits stay.
+    /// And a profile file of the player's own stores only what differs from its parent (WriteProfileFile): everything else follows
+    /// the parent live, its defaults included, so a later release that changes them reaches the profile with no migration at all.
     /// </summary>
     public partial class AdmPlugin
     {
@@ -251,7 +255,9 @@ namespace AlternativeDamageModel
                 foreach (var kv in basis.Modules) own.Modules[kv.Key] = kv.Value;
             }
             else foreach (var e in _profileEntries) own.Values[Key(e.Definition)] = TomlTypeConverter.ConvertToString(e.DefaultValue, e.SettingType);
-            ReadProfileFile(file, own);
+            var fileKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            ReadProfileFile(file, own, fileKeys);
+            TakeChangedDefaults(own, file, fileKeys);
             return own;
         }
 
@@ -272,6 +278,95 @@ namespace AlternativeDamageModel
             }
             catch { }
             return null;
+        }
+
+        /// <summary>The "Version = x.y.z" line of a profile file's [Profile] section: the release that last saved the file (null: none did, an older one wrote it).</summary>
+        static string ReadProfileVersion(string file)
+        {
+            try
+            {
+                string section = "";
+                foreach (var raw in File.ReadAllLines(file))
+                {
+                    string line = raw.Trim();
+                    if (line.StartsWith("[") && line.EndsWith("]")) { section = line.Substring(1, line.Length - 2).Trim(); continue; }
+                    if (!string.Equals(section, "Profile", StringComparison.OrdinalIgnoreCase)) continue;
+                    int eq = line.IndexOf('=');
+                    if (eq > 0 && line.Substring(0, eq).Trim().Equals("Version", StringComparison.OrdinalIgnoreCase)) { string v = line.Substring(eq + 1).Trim(); return v.Length == 0 ? null : v; }
+                }
+            }
+            catch { }
+            return null;
+        }
+
+        /// <summary>Is 'stamp' older than 'version' ("2.4.0"): component-wise numbers; a missing stamp is the oldest.</summary>
+        static bool OlderThan(string stamp, string version)
+        {
+            if (string.IsNullOrEmpty(stamp)) return true;
+            string[] a = stamp.Trim().Split('.'), b = version.Split('.');
+            for (int i = 0; i < Math.Max(a.Length, b.Length); i++)
+            {
+                int x = 0, y = 0;
+                if (i >= a.Length || !int.TryParse(a[i].Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out x)) return true;
+                if (i >= b.Length || !int.TryParse(b[i].Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out y)) return false;
+                if (x != y) return x < y;
+            }
+            return false;
+        }
+
+        /// <summary>The built-in profile a player's own was made from: its Parent chain, at most 3 deep, as the values' fallback walks it.</summary>
+        static string RootBuiltInName(string parent)
+        {
+            for (int depth = 0; !string.IsNullOrEmpty(parent) && depth < 3; depth++)
+            {
+                if (IsBuiltIn(parent)) return SystemName(parent);
+                string f = UserFile(parent);
+                if (!File.Exists(f)) return null;
+                parent = ReadParentName(f);
+            }
+            return null;
+        }
+
+        /// <summary>A default a release changed: from that version on, in that built-in profile, the key held 'Was' and now holds 'Now'.</summary>
+        sealed class ChangedDefault
+        {
+            public readonly string Since, Profile, Key, Was, Now;
+            public ChangedDefault(string since, string profile, string key, string was, string now) { Since = since; Profile = profile; Key = key; Was = was; Now = now; }
+        }
+
+        /// <summary>The defaults the releases change (a row per change; a key the profiles have not seen before needs no row: the copies take it from the parent).</summary>
+        static readonly ChangedDefault[] ChangedDefaults =
+        {
+            new ChangedDefault("2.4.0", AdvancedName, "FireAndFlooding/FireSpreadPercent", "2.5", "1.0"),      // one spread per ~17 min of a severe fire instead of every ~7
+            new ChangedDefault("2.4.0", AdvancedName, "DamageControlTeams/FireWound", "1.0", "0.5"),           // a team fighting the fire takes half the damage
+            new ChangedDefault("2.4.0", AdvancedName, "DamageControlTeams/DCTeamEffectiveness", "0.5", "1.0"), // one team gets done as much as in the game
+            new ChangedDefault("2.4.0", AdvancedName, "DamageControlTeams/WorkInjuryPower", "1.0", "5.0"),     // the strength is in % of full health now: 5% instead of the earlier 10%
+        };
+        static readonly HashSet<string> _migratedTold = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        /// <summary>
+        /// A profile of the player's own pins the values it was saved with; when a release changes a default of the built-in
+        /// profile it was made from, its copies would keep the old one forever (2.4.0 halved the Advanced defaults of the fire
+        /// spread and the fire wounds - profiles turned "Custom" by an edit in the window never saw it). A value that is still
+        /// the old default takes the new one: only for the file's own keys (what the file lacks follows the parent anyway),
+        /// only in copies of the profile the change belongs to, and only while the file was last saved before the change
+        /// ([Profile] Version; the stampless files of the older releases always are). Anything the player changed himself
+        /// (no longer the old default) is his and stays. The file is not rewritten here: the next save of the profile stamps it.
+        /// </summary>
+        void TakeChangedDefaults(Profile p, string file, HashSet<string> fileKeys)
+        {
+            if (fileKeys == null || p == null || p.BuiltIn || fileKeys.Count == 0) return;
+            string stamp = ReadProfileVersion(file), root = RootBuiltInName(p.Parent);
+            if (root == null) return;
+            foreach (var c in ChangedDefaults)
+            {
+                string v;
+                if (!string.Equals(c.Profile, root, StringComparison.OrdinalIgnoreCase) || !OlderThan(stamp, c.Since) ||
+                    !fileKeys.Contains(c.Key) || !p.Values.TryGetValue(c.Key, out v) || !SameValue(v, c.Was)) continue;
+                p.Values[c.Key] = c.Now;
+                if (_migratedTold.Add(p.Name + "/" + c.Key + "/" + c.Since))
+                    Trace("Profile \"" + p.Name + "\": " + c.Key + " " + c.Was + " -> " + c.Now + " (" + c.Profile + "'s default changed in " + c.Since + ").");
+            }
         }
 
         /// <summary>A setting in a format of an older build (converted by ConvertOld).</summary>
@@ -341,7 +436,7 @@ namespace AlternativeDamageModel
                         if (Factor.TryParse(v, out f) && f.V > 0f) p.Modules[k] = f.ToString();
                         continue;
                     }
-                    if (string.Equals(section, "Profile", StringComparison.OrdinalIgnoreCase)) continue;   // Parent: read by ReadParentName
+                    if (string.Equals(section, "Profile", StringComparison.OrdinalIgnoreCase)) continue;   // Parent, Version: read by ReadParentName / ReadProfileVersion
                     string key = section + "/" + k;
                     if (p.Values.ContainsKey(key)) { p.Values[key] = v; if (read != null) read.Add(key); }   // only settings that exist
                 }
@@ -349,14 +444,20 @@ namespace AlternativeDamageModel
             catch (Exception e) { Warn("Profile " + file + " could not be read: " + e.Message); }
         }
 
+        /// <summary>
+        /// Writes a profile of the player's own. Only the settings that differ from its parent's are stored (the parent is loaded
+        /// whole, its own chain walked): the rest follows it - the file stays the player's own deltas, not a frozen snapshot of the
+        /// values it was born with, and a release that changes a parent's default reaches every profile made from it by itself.
+        /// </summary>
         void WriteProfileFile(string file, Profile p)
         {
+            Profile parent = !p.BuiltIn && !string.IsNullOrEmpty(p.Parent) ? LoadProfile(p.Parent) : null;   // its values are not stored here: they follow it
             var sb = new StringBuilder();
             sb.Append("## Alternative Damage Model - settings profile \"").Append(p.Name).Append("\"").AppendLine();
             sb.Append("## Chosen in the game: Unit Status -> Damage Control -> the gear next to (i), or [General] Profile in AlternativeDamageModel.cfg.").AppendLine();
             sb.Append("## Edits made here while the game runs are picked up at once when this profile is in use.").AppendLine();
             if (!p.BuiltIn && !string.IsNullOrEmpty(p.Parent))
-                sb.AppendLine().Append("[Profile]").AppendLine().Append("## The profile this one was made from: its values are used for settings this file does not have.").AppendLine().Append("Parent = ").Append(p.Parent).AppendLine();
+                sb.AppendLine().Append("[Profile]").AppendLine().Append("## The profile this one was made from: its values are used for every setting this file does not have - and this file stores only the settings that differ from it, so the parent's new defaults reach this profile too.").AppendLine().Append("## Version = the release that last saved the file: a setting an older release left here at the parent's then-default is taken from the parent (TakeChangedDefaults) while it still is that old value.").AppendLine().Append("Parent = ").Append(p.Parent).AppendLine().Append("Version = ").Append(PluginVersion).AppendLine();
             foreach (var sec in ProfileSections)
             {
                 sb.AppendLine().Append('[').Append(sec).Append(']').AppendLine();
@@ -364,7 +465,10 @@ namespace AlternativeDamageModel
                 {
                     if (e.Definition.Section != sec) continue;
                     string v;
-                    if (p.Values.TryGetValue(Key(e.Definition), out v)) sb.Append(e.Definition.Key).Append(" = ").Append(v).AppendLine();
+                    if (!p.Values.TryGetValue(Key(e.Definition), out v)) continue;
+                    string pv;
+                    if (parent != null && parent.Values.TryGetValue(Key(e.Definition), out pv) && SameValue(v, pv)) continue;   // the parent's own value: not stored, it follows
+                    sb.Append(e.Definition.Key).Append(" = ").Append(v).AppendLine();
                 }
             }
             sb.AppendLine().Append('[').Append(PerShipSection).Append(']').AppendLine();

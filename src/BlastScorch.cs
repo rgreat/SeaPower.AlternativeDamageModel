@@ -47,7 +47,7 @@ namespace AlternativeDamageModel
                 _fDone = _tFd.GetField("_isFireDecalFadingDone", all); _fStartElapsed = _tFd.GetField("_fireStartTimeElapsed", all);
                 _fUp = _tFd.GetField("_decalUpFading", all); _fPort = _tFd.GetField("_decalPortFading", all); _fStar = _tFd.GetField("_decalStarboardFading", all);
                 _fUpSd = _tFd.GetField("_decalUpFadingSD", all); _fPortSd = _tFd.GetField("_decalPortFadingSD", all); _fStarSd = _tFd.GetField("_decalStarboardFadingSD", all);
-                var tG = asm.GetType("SeaPower.Globals"); var tDm = asm.GetType("SeaPower.DecalsManager"); var tSg = asm.GetType("SeaPower.Singleton`1");
+                var tG = asm.GetType("SeaPower.Globals"); var tDm = asm.GetType("SeaPower.Decals.DecalsManager") ?? asm.GetType("SeaPower.DecalsManager"); var tSg = asm.GetType("SeaPower.Singleton`1");
                 _gDamage = tG == null ? null : tG.GetField("_damageValues", all);
                 var tDv = _gDamage == null ? null : _gDamage.FieldType;
                 _gClass = tDv == null ? null : tDv.GetField("_fireDecalClass", all); _gFadeTime = tDv == null ? null : tDv.GetField("_fireDecalFadeTime", all);

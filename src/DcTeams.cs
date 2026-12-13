@@ -33,9 +33,8 @@ namespace AlternativeDamageModel
         public static float HealthMul = 1f;       // [DamageControlTeams] TeamHealth: x the maximum health; 0 = no wounds
         public static float RegenRate = 0.5f;     // % of the full health a second in the reserve
         public static bool WorkInjuries = true;   // [DamageControlTeams] WorkInjuries: teams get hurt at work in a burning / flooded section
-        public static float WorkChance = 1f, WorkPower = 1f;   // x the chance, x the strength of such an injury
+        public static float WorkChance = 1f, WorkPower = 10f;   // x the chance; the strength of such an injury, % of the team's full health
         public const float InjFire = 0.20f, InjWater = 0.05f, InjLeak = 0.05f, InjEngine = 0.05f;   // chance a minute (0..1) at fire 100%, water 100%, a leak in the section, a broken engine
-        public const float InjStrength = 0.10f;   // of the team's full health
         public static float FireWound = 1f;       // % of the full health a second at fire 100% (a team that does not fight it)
         public static float WoundChance = 1f;     // x the chance of a wound
         public static float ReserveWoundChance = 1f;   // x the chance of a wound of a team resting in the reserve (on top of WoundChance)
@@ -407,7 +406,7 @@ namespace AlternativeDamageModel
             if (!dead && !stunned)
             {
                 // wounded, not concussed: the team keeps working (or walking), only weaker (its health)
-                Trace("DC team " + No(s, t) + " wounded (section " + section + (walking ? ", on the way" : "") + "), health " + t.Health.ToString("0.00", CultureInfo.InvariantCulture) + ", goes on");
+                Trace("DC team " + No(s, t) + " wounded (section " + (section + 1) + (walking ? ", on the way" : "") + "), health " + t.Health.ToString("0.00", CultureInfo.InvariantCulture) + ", goes on");
                 return;
             }
             if (!walking)
@@ -416,13 +415,13 @@ namespace AlternativeDamageModel
                 if (counts != null && section < counts.Length && counts[section] > 0) Set(comp, section, counts[section] - 1);
             }
             Leave(t);
-            if (dead) { t.State = St.Dead; t.Health = 0f; Trace("DC team " + No(s, t) + " dead (section " + section + (walking ? ", on the way" : "") + ")"); }
+            if (dead) { t.State = St.Dead; t.Health = 0f; Trace("DC team " + No(s, t) + " dead (section " + (section + 1) + (walking ? ", on the way" : "") + ")"); }
             else
             {
                 t.State = St.Injured;
                 t.Total = InjuredTime(comp, section);
                 t.Until = now + t.Total;
-                Trace("DC team " + No(s, t) + " wounded and concussed (section " + section + (walking ? ", on the way" : "") + "), health " + t.Health.ToString("0.00", CultureInfo.InvariantCulture));
+                Trace("DC team " + No(s, t) + " wounded and concussed (section " + (section + 1) + (walking ? ", on the way" : "") + "), health " + t.Health.ToString("0.00", CultureInfo.InvariantCulture));
             }
             t.Section = -1; t.From = section;
         }
@@ -561,7 +560,7 @@ namespace AlternativeDamageModel
                                 int sec = t.Section;
                                 Leave(t);
                                 t.State = St.Dead; t.Health = 0f; t.From = sec; t.Section = -1;
-                                Trace("DC team burnt (section " + sec + ")");
+                                Trace("DC team burnt (section " + (sec + 1) + ")");
                             }
                         }
                     }
@@ -574,7 +573,7 @@ namespace AlternativeDamageModel
 
         /// <summary>
         /// Injuries at work: each team that works in a section (any task, also putting the fire out) has, per minute, a chance of
-        /// WorkChance x (20% x fire + 5% x water + 5% if a hole leaks there + 5% while the ship's engine is out of order); hurt, it loses InjStrength x WorkPower
+        /// WorkChance x (20% x fire + 5% x water + 5% if a hole leaks there + 5% while the ship's engine is out of order); hurt, it loses WorkPower %
         /// of its full health (then as any wound: a concussion sends it to the reserve, at 0 it dies). Called every second of game time with the time since the last call.
         /// </summary>
         static void WorkInjure(object comp, Ship s, double dt)
@@ -602,8 +601,8 @@ namespace AlternativeDamageModel
                     double p = 1.0 - Math.Pow(1.0 - perMin, dt / 60.0);
                     WoundStats.WorkRolls++;
                     if (Rnd.NextDouble() >= p) continue;
-                    float wound = Math.Min(t.Health, InjStrength * WorkPower);
-                    if (WorkPower > 0f && wound <= 0f) wound = InjStrength * WorkPower;
+                    float wound = Math.Min(t.Health, WorkPower / 100f);
+                    if (WorkPower > 0f && wound <= 0f) wound = WorkPower / 100f;
                     if (wound <= 0f) continue;
                     WoundStats.WorkHurt++; WoundStats.WorkLoss += wound;
                     Trace("Work injury: team " + No(s, t) + " in section " + (sec + 1) + ", chance " + (perMin * 100f).ToString("0.#", CultureInfo.InvariantCulture) + "% a minute -> hurt " + (wound * 100f).ToString("0.#", CultureInfo.InvariantCulture) + "%");

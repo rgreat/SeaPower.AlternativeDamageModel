@@ -20,9 +20,14 @@ namespace AlternativeDamageModel
         sealed class SysTrack { public double T; public float V; public float Rate; }
         static readonly ConditionalWeakTable<object, SysTrack> SysTracks = new ConditionalWeakTable<object, SysTrack>();
         static readonly ConditionalWeakTable<object, object> SysHooked = new ConditionalWeakTable<object, object>();
-        sealed class SysRow { public Border Holder; public object Summary; }   // a system row's tooltip and the system it shows now (a list may give a row to another system)
+        sealed class SysRow { public Border Holder; public object Summary; public FrameworkElement Row; }   // a system row's tooltip, the system it shows now and the row it hangs on (a list may give a row to another system)
         static readonly ConditionalWeakTable<object, SysRow> SysTips = new ConditionalWeakTable<object, SysRow>();
         static int _sysTipTick; static object _sysTipFor;
+        static SysRow _sysLive; static FrameworkElement _sysLiveList;   // the row the mouse is over: its tooltip is rebuilt four times a second (SysTipTick)
+        static int _tipsClear;          // 1: our tooltips are cleared, the next pass sets them again (TipRearm)
+        static int _deskSeen;           // the last seen stamp of the AGI desktop switch ("rgreat.desk.switch.v1")
+
+        static readonly ConditionalWeakTable<object, object> SysHosts = new ConditionalWeakTable<object, object>();   // a list -> the panel that holds its rows
 
         static PropertyInfo _pSumIsSystem, _pSumRepairing; static FieldInfo _fSumSystem, _fSumComp, _fSysMax, _fSysAlways, _fScList;
         static PropertyInfo _pSysCur, _pSysPct, _pSysType, _pSysBiggest, _pSysRepairable, _pSysName, _pSysInop; static bool _sysInit;
@@ -94,7 +99,12 @@ namespace AlternativeDamageModel
             _pSysBiggest = Prop(tb, "BiggestDamageType"); _pSysRepairable = Prop(tb, "Repairable"); _pSysName = Prop(tb, "DisplayName"); _pSysInop = Prop(tb, "Inoperable");
         }
 
-        /// <summary>Listens to the mouse over a section's list: the system row under it gets the tooltip.</summary>
+        /// <summary>Listens to the mouse over a section's list: the system row under it gets the tooltip. The tooltips are put
+        /// on the rows in advance (SysTipsPass, once a tick) - Noesis opens a tooltip that was set while the mouse was already
+        /// over the element only after the mouse leaves it and comes back, so setting one at the first move over the row made
+        /// the first hover show nothing. While the mouse is over a row (SysTipTick) its tooltip is rebuilt four times a second:
+        /// Noesis does not raise ToolTipOpening for these rows, so the old way (OpenTips) never refreshed them and the numbers
+        /// moved only when the mouse did.</summary>
         static void HookSystemTips(DependencyObject list)
         {
             var fe = list as FrameworkElement;
@@ -106,6 +116,7 @@ namespace AlternativeDamageModel
             {
                 try
                 {
+                    var prev = _sysLive;   // the row the mouse is leaving (if any): its tooltip is attached here - the mouse is no longer over it
                     var hit = VisualTreeHelper.HitTest(fe, e.GetPosition(fe));
                     var src = hit.VisualHit as DependencyObject;
                     FrameworkElement row = null; object summary = null;
@@ -117,32 +128,195 @@ namespace AlternativeDamageModel
                         if (summary != null && !ReferenceEquals(dc, summary)) break;
                         summary = dc; row = f;
                     }
-                    if (row == null || summary == null) return;
+                    _sysLiveList = fe;
+                    if (row == null || summary == null) { _sysLive = null; _sysTipFor = null; AttachJustLeft(prev); return; }
                     if (_pSumIsSystem == null) { var sy0 = summary.GetType().GetField("system", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic); var sv = sy0 == null ? null : sy0.GetValue(summary); if (sv != null) SysInit(summary, sv); }
-                    if (_pSumIsSystem == null || !(bool)_pSumIsSystem.GetValue(summary, null)) return;
-                    SysRow sr;
-                    if (!SysTips.TryGetValue(row, out sr))
-                    {
-                        sr = new SysRow { Holder = new Border() /* no frame of its own: the tooltip has the game's */ };
-                        SysTips.Add(row, sr);
-                        try { ToolTipService.SetToolTip(row, sr.Holder); ToolTipService.SetPlacement(row, PlacementMode.Bottom); ToolTipService.SetShowDuration(row, int.MaxValue); } catch { }
-                        // as the other live tooltips: made when it opens, and with the view's tick while it is open (OpenTips)
-                        var r0 = sr;
-                        LiveTip(row, sr.Holder, () => SystemTip(r0.Summary), () => SysDiag(r0.Summary));
-                        _sysTipFor = null;
-                    }
+                    if (_pSumIsSystem == null || !(bool)_pSumIsSystem.GetValue(summary, null)) { _sysLive = null; _sysTipFor = null; AttachJustLeft(prev); return; }
+                    var sr = EnsureSysTip(row, summary, false);   // never attached mid-hover: Noesis would not open it (see AttachJustLeft)
                     sr.Summary = summary;
-                    var holder = sr.Holder;
+                    _sysLive = sr;
+                    AttachJustLeft(prev);   // a no-op while the mouse stays on this row
                     int now = Environment.TickCount;
                     if (!ReferenceEquals(_sysTipFor, row) || unchecked(now - _sysTipTick) > 500)
                     {
                         _sysTipFor = row; _sysTipTick = now;
-                        holder.Child = SystemTip(summary);
-                        RowDiag(fe, row, e.GetPosition(fe), summary);
+                        sr.Holder.Child = SystemTip(summary);
                     }
                 }
                 catch (Exception ex) { Trace("system tip: " + ex.Message); }
             };
+            fe.MouseLeave += (s, e) =>
+            {
+                var left = ReferenceEquals(_sysLiveList, fe) ? _sysLive : null;
+                if (left != null) { _sysLive = null; _sysLiveList = null; _sysTipFor = null; }
+                AttachJustLeft(left);   // the mouse is off the row: its tooltip may be set now, it opens on the next hover
+            };
+        }
+
+        /// <summary>The tooltip of a system row, keyed by its container. Made at the first sight of the row - by the mouse or by
+        /// the pass - with something in it to show; attached only when the mouse is NOT over the row: Noesis opens a tooltip
+        /// only if it was set before the mouse came, one set mid-hover stays silent until the row is left and entered again.
+        /// The pass attaches everything it can; the hovered row is attached by AttachJustLeft when the mouse leaves it.</summary>
+        static SysRow EnsureSysTip(FrameworkElement row, object summary, bool attach)
+        {
+            SysRow sr;
+            if (!SysTips.TryGetValue(row, out sr))
+            {
+                sr = new SysRow { Holder = new Border() /* no frame of its own: the tooltip has the game's */, Row = row, Summary = summary };
+                SysTips.Add(row, sr);
+                try { sr.Holder.Child = SystemTip(summary); } catch { }   // something to show before the first move over the row
+                _sysTipFor = null;
+            }
+            else sr.Summary = summary;
+            if (attach) SetTip(row, sr.Holder);
+            return sr;
+        }
+
+        static void SetTip(FrameworkElement el, Border holder)
+        {
+            try
+            {
+                if (!ReferenceEquals(ToolTipService.GetToolTip(el), holder))
+                {
+                    ToolTipService.SetToolTip(el, holder);
+                    ToolTipService.SetPlacement(el, PlacementMode.Bottom);
+                    ToolTipService.SetShowDuration(el, int.MaxValue);
+                }
+            }
+            catch { }
+        }
+
+        static void ClearTip(FrameworkElement el) { try { ToolTipService.SetToolTip(el, null); } catch { } }
+
+        /// <summary>Attaches the tooltip of a row the mouse has left (a row change, a list leave): the attachment is held back
+        /// while the mouse is over the row, because a tooltip set mid-hover does not open in Noesis.</summary>
+        static void AttachJustLeft(SysRow sr)
+        {
+            if (sr == null || ReferenceEquals(sr, _sysLive) || sr.Row == null || Parent(sr.Row) == null) return;
+            SetTip(sr.Row, sr.Holder);
+        }
+
+        /// <summary>Resets our tooltips: all are cleared now, the next pass puts them back - except the row under the mouse:
+        /// it is put back by AttachJustLeft when the mouse leaves it. Noesis keeps the tooltip state of a row: once it is
+        /// stuck (the tooltip was open when the AGI desktop switch moved the windows under the mouse, or the row was re-made
+        /// while hovered), the row shows no hint until the attached property is cleared. And a tooltip is only ever attached
+        /// off-hover: one set mid-hover stays silent - that was the mixed hints of 2026-12-12 (rows crossed in the quarter of
+        /// a second between the clear and the re-set were set while hovered).</summary>
+        static void TipRearm(string why)
+        {
+            if (_tipsClear != 0) return;
+            _tipsClear = 1; _sysLive = null; _sysLiveList = null; _sysTipFor = null;
+            Trace("system tips: re-armed (" + why + ")");
+        }
+
+        /// <summary>Rebuilds the tooltip of the row the mouse is over, four times a second: the numbers change (integrity, the
+        /// repair rate, the teams) while the mouse stands still.</summary>
+        static void SysTipTick()
+        {
+            var sr = _sysLive;
+            if (sr == null) return;
+            try
+            {
+                if (sr.Row == null || !sr.Row.IsVisible || Parent(sr.Row) == null) { _sysLive = null; return; }
+                sr.Holder.Child = SystemTip(sr.Summary);
+            }
+            catch { _sysLive = null; }
+        }
+
+        /// <summary>Puts the tooltips on every system row of every section list before the mouse comes over it, and on the rows
+        /// the game has rebuilt meanwhile. Runs once a tick; a row that has its tooltip already is left alone (its summary is
+        /// freshened: the game may give the row another system).</summary>
+        static void SysTipsPass(ViewState st)
+        {
+            if (st == null || st.Cols == null) return;
+            try
+            {
+                var d = System.AppDomain.CurrentDomain.GetData("rgreat.desk.switch.v1");
+                if (d is int && (int)d != _deskSeen) { _deskSeen = (int)d; TipRearm("AGI desktop switch"); }   // AGI moved the windows: the tooltip state may be stuck
+            }
+            catch { }
+            if (_tipsClear != 0)
+            {
+                _tipsClear = 0;
+                foreach (var kv in SysTips) { var f = kv.Value == null ? null : kv.Value.Row; if (f != null) ClearTip(f); }
+                return;   // the next pass (a quarter of a second later) sets the tooltips again
+            }
+            var live = _sysLive;
+            foreach (var c in st.Cols)
+            {
+                var list = c.List as FrameworkElement;
+                if (list == null) continue;
+                var host = SysItemsHost(list);   // the panel that holds the rows
+                if (host == null) continue;
+                int n = 0;
+                try { n = VisualTreeHelper.GetChildrenCount(host); } catch { }
+                for (int k = 0; k < n; k++)
+                {
+                    var item = VisualTreeHelper.GetChild(host, k) as FrameworkElement;
+                    if (item == null) continue;
+                    if (Parent(item) == null) continue;   // a detached row: the list has rebuilt and this one is already out
+                    object dc = null; try { dc = item.DataContext; } catch { }
+                    if (dc == null || dc.GetType().Name != "DamageSummary") continue;
+                    if (_pSumIsSystem == null)
+                    {
+                        var sy0 = dc.GetType().GetField("system", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+                        var sv = sy0 == null ? null : sy0.GetValue(dc);
+                        if (sv == null) continue;
+                        SysInit(dc, sv);
+                        if (_pSumIsSystem == null) return;
+                    }
+                    bool isSys = false; try { isSys = (bool)_pSumIsSystem.GetValue(dc, null); } catch { }
+                    if (!isSys) continue;   // the fire and flooding rows have no tooltip of ours
+                    bool hovered = live != null && ReferenceEquals(live.Row, item);
+                    EnsureSysTip(item, dc, !hovered);   // the hovered row is attached when the mouse leaves it (AttachJustLeft)
+                }
+            }
+        }
+
+        /// <summary>The panel that holds a list's rows: the parent of the first row found (a descendant whose data context is a
+        /// summary and whose parent's is not). Found once per list; while it is not found the looking is repeated - it costs a
+        /// small walk of the list's own template, nothing else.</summary>
+        static DependencyObject SysItemsHost(FrameworkElement list)
+        {
+            object o;
+            if (SysHosts.TryGetValue(list, out o))
+            {
+                var host = o as DependencyObject;
+                if (InsideOf(host, list)) return host;   // the cached panel may be dead: a re-made list (a re-opened window) makes a new one
+                SysHosts.Remove(list);
+                Trace("system tips: the items host of a list is stale, looked again");
+            }
+            DependencyObject found = null;
+            var stack = new System.Collections.Generic.Stack<DependencyObject>();
+            stack.Push(list);
+            int seen = 0;
+            while (stack.Count > 0 && seen < 100 && found == null)
+            {
+                var e = stack.Pop(); seen++;
+                int n = 0; try { n = VisualTreeHelper.GetChildrenCount(e); } catch { }
+                for (int k = 0; k < n && found == null; k++)
+                {
+                    var f = VisualTreeHelper.GetChild(e, k) as FrameworkElement;
+                    if (f == null) continue;
+                    object dc = null; try { dc = f.DataContext; } catch { }
+                    if (dc == null || dc.GetType().Name != "DamageSummary") { stack.Push(f); continue; }
+                    var up = Parent(f) as FrameworkElement;
+                    object dcUp = null; try { dcUp = up == null ? null : up.DataContext; } catch { }
+                    if (dcUp != null && dcUp.GetType().Name == "DamageSummary") continue;   // inside a row still: keep walking under it
+                    found = e;   // e holds the first row: that is the items panel
+                }
+            }
+            if (found != null) SysHosts.Add(list, found);
+            return found;
+        }
+
+        /// <summary>Whether the element is the root itself or hangs below it in the visual tree (up to 20 levels).</summary>
+        static bool InsideOf(DependencyObject e, DependencyObject root)
+        {
+            if (e == null || root == null) return false;
+            int n = 0;
+            for (var p = e; p != null && n < 20; p = Parent(p), n++) if (Same(p, root)) return true;
+            return false;
         }
 
         static readonly ConditionalWeakTable<object, object> HaloDone = new ConditionalWeakTable<object, object>();
@@ -256,59 +430,6 @@ namespace AlternativeDamageModel
                 set { if (_on == value) return; _on = value; var h = PropertyChanged; if (h != null) h(this, new System.ComponentModel.PropertyChangedEventArgs("ShowAll")); }
             }
             public event System.ComponentModel.PropertyChangedEventHandler PropertyChanged;
-        }
-
-        /// <summary>Diagnostics: the element the system tooltip is attached to (its type, size and place in the list) against the mouse, when the tooltip moves to another row.</summary>
-        static void RowDiag(FrameworkElement list, FrameworkElement row, Point mouse, object summary)
-        {
-            try
-            {
-                if (!AdmPlugin.DebugOn) return;
-                string place = "?";
-                try { var pt = row.TranslatePoint(new Point(0f, 0f), list); place = pt.X.ToString("0.#", CultureInfo.InvariantCulture) + "," + pt.Y.ToString("0.#", CultureInfo.InvariantCulture); } catch { }
-                var chain = new System.Text.StringBuilder();
-                int k = 0;
-                for (var q = row as DependencyObject; q != null && !Same(q, list) && k < 8; q = Parent(q), k++)
-                {
-                    var f = q as FrameworkElement; if (f == null) continue;
-                    if (chain.Length > 0) chain.Append(" < ");
-                    chain.Append(f.GetType().Name).Append(' ').Append(f.ActualWidth.ToString("0.#", CultureInfo.InvariantCulture)).Append('x').Append(f.ActualHeight.ToString("0.#", CultureInfo.InvariantCulture));
-                }
-                Trace("System tip row: " + row.GetType().Name + " " + row.ActualWidth.ToString("0.#", CultureInfo.InvariantCulture) + "x" + row.ActualHeight.ToString("0.#", CultureInfo.InvariantCulture) +
-                      " at " + place + " in the list (" + list.ActualWidth.ToString("0.#", CultureInfo.InvariantCulture) + "x" + list.ActualHeight.ToString("0.#", CultureInfo.InvariantCulture) + "), mouse " +
-                      mouse.X.ToString("0.#", CultureInfo.InvariantCulture) + "," + mouse.Y.ToString("0.#", CultureInfo.InvariantCulture) + "; up from the row: " + chain);
-            }
-            catch (Exception ex) { Trace("RowDiag: " + ex.Message); }
-        }
-
-        /// <summary>
-        /// Diagnostics (on opening a system's tooltip): the game's repair icon goes off when the integrity did not grow over its last 10 frames. The line
-        /// gives what one physics step adds (the formula) against the float step at this integrity: a step below it is lost (no growth, the icon off).
-        /// </summary>
-        static void SysDiag(object summary)
-        {
-            try
-            {
-                var sysObj = _fSumSystem == null ? null : _fSumSystem.GetValue(summary);
-                object rc; int ri;
-                if (sysObj == null || !SysSection(summary, out rc, out ri)) return;
-                float cur = F(_pSysCur.GetValue(sysObj, null)), max = F(_fSysMax.GetValue(sysObj));
-                int w; float e; int b; SysTeams(rc, ri, out w, out e, out b);
-                var sc = (_compSys.GetValue(rc) as Array).GetValue(ri);
-                var target = SysRepairFix.Target(sc);
-                float rate = w * DcControl.SysRepairBase(rc) * (DcTeams.IsEnabled() ? DcTeams.Effectiveness * e : 1f);
-                float dt = UnityEngine.Time.fixedDeltaTime;
-                int bits = BitConverter.ToInt32(BitConverter.GetBytes(cur), 0);
-                float ulp = BitConverter.ToSingle(BitConverter.GetBytes(bits + 1), 0) - cur;
-                bool flag = _pSumRepairing != null && (bool)_pSumRepairing.GetValue(summary, null);
-                string tn = "none";
-                try { if (target != null) { var dn = _pSysName.GetValue(target, null); var pv = dn == null ? null : dn.GetType().GetProperty("Value"); tn = pv == null ? Convert.ToString(dn) : Convert.ToString(pv.GetValue(dn, null)); } } catch { }
-                Trace("System tip: section " + ri + ", integrity " + cur.ToString("0.####", CultureInfo.InvariantCulture) + " / " + max.ToString("0.##", CultureInfo.InvariantCulture) +
-                      ", teams on systems " + w + ", repaired now: '" + tn + "'" + (ReferenceEquals(target, sysObj) ? " (this one)" : "") + ", game flag " + flag +
-                      ", rate " + rate.ToString("0.#####", CultureInfo.InvariantCulture) + "/s, fixed dt " + dt.ToString("0.####", CultureInfo.InvariantCulture) +
-                      " (time scale " + UnityEngine.Time.timeScale.ToString("0.##", CultureInfo.InvariantCulture) + "), float step at this integrity " + ulp.ToString("0.########", CultureInfo.InvariantCulture));
-            }
-            catch (Exception ex) { Trace("SysDiag: " + ex.Message); }
         }
 
         static string Level(object type)

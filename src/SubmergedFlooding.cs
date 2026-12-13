@@ -34,7 +34,7 @@ namespace AlternativeDamageModel
 
         sealed class State
         {
-            public DeckCorners.ShipPoints P;
+            public Rgreat.Hub.DeckPoints.ShipPoints P;
             public int Count;
             public int[] Map;          // compartment k (= side * Count + section) -> point index in P.Points (side 0 port, 1 starboard)
             public float[] Under;      // continuous game seconds the point has been under water

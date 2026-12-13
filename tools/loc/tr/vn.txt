@@ -822,3 +822,11 @@
 822|thượng tầng nằm trên mặt biển
 823|Sức nổ hầm đạn
 824|× sức nổ vụ nổ · 0.4 tích hợp vẫn còn · 2.5 = không có nó
+825|Tốc độ lửa ăn mòn thân tàu của khu vực (độ nguyên vẹn của cả hai khoang). 1.0 = như trong game. Sát thương lên hệ thống trong khu vực do “Sát thương cháy lên hệ thống” quy định.
+826|Mức sát thương cháy gây lên hệ thống của khu vực (vũ khí, cảm biến, động cơ, hầm đạn) ở mỗi lần kiểm tra cháy. 1.0 = như trong game. 0.5 = một nửa (hệ thống hoạt động được lâu hơn), 2.0 = gấp đôi. Sát thương lên thân tàu của khu vực là “Sát thương cháy lên thân tàu”.
+827|Xác suất nổ hầm đạn: hệ số nhân với xác suất nổ của mô-đun (80%, hầm đạn vũ khí 50%) khi tung xúc xắc cho hầm đạn. 1.0 = như trong game, 0 = không bao giờ, 2.0 = gấp đôi. Cùng hệ số nhân áp dụng cho khả năng đám cháy lớn làm nổ các hầm đạn của khu vực (cháy 0,5-1% + thân tàu 0-1% mỗi 10 giây). Phần cộng độ khó của game và việc giảm nửa xác suất sau mỗi vụ nổ trên tàu vẫn giữ nguyên.
+828|Sát thương cháy lên hệ thống
+829|× xác suất · trúng đạn và cháy · 1 = game
+830|Chấn thương khi làm việc: đội làm việc trong một khoang (kể cả khi dập lửa) có thể bị thương. Xác suất mỗi phút là tổng của: 20% khi lửa 100% (thấp hơn nếu lửa nhỏ), 5% khi nước 100% trong khoang (thấp hơn nếu ít nước), 5% nếu khoang có chỗ rò, 5% khi động cơ tàu hỏng, nhân với Xác suất chấn thương. Đội bị thương mất Mức chấn thương % sức khỏe tối đa và chỉ mất sức khỏe, không bị choáng: làm việc kém hơn, về 0 thì chết. Chỉ hoạt động khi bật Sức khỏe đội.
+831|Mức chấn thương khi làm việc, tính bằng % sức khỏe tối đa của đội (10 = mức như trước đây của mod, 5 = mặc định của hồ sơ Advanced). Xem Chấn thương khi làm việc.
+832|% sức khỏe tối đa

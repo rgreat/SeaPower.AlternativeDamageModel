@@ -147,6 +147,7 @@ namespace AlternativeDamageModel
             Add(FF, "Fire", "FireAndFlooding/FlameUpSpeed", "Fire growth", "× game", Kind.Number, 0.1f, 0f, 10f);
             Add(FF, "Fire", "FireAndFlooding/FireGrowthLimit", "Fire growth limit", "% of max fire a second · 0 = off", Kind.Number, 0.1f, 0f, 30f);
             Add(FF, "Fire", "FireAndFlooding/FireHullDamageSpeed", "Fire damage to the hull", "× game", Kind.Number, 0.1f, 0f, 10f);
+            Add(FF, "Fire", "FireAndFlooding/FireSystemDamage", "Fire damage to the systems", "× game", Kind.Number, 0.1f, 0f, 10f);
             Add(FF, "Fire", "FireAndFlooding/GunFireSeverity", "Fires from a gun shell hit", "× as for bombs and missiles · 0 = off", Kind.Number, 0.05f, 0f, 3f);
             Add(FF, "Fire", "FireAndFlooding/BlockedHitFireChance", "Fire from hits stopped by armour", "× the chance of a shell that gets through · 0 = off", Kind.Number, 0.05f, 0f, 3f);
             Add(FF, "Fire", "FireAndFlooding/ShellFireByPower", "Shell fire chance by shell power", "90 % from 100 mm, less below", Kind.Bool, 0, 0, 0);
@@ -181,7 +182,7 @@ namespace AlternativeDamageModel
             Add(DC, "Health", "DamageControlTeams/FireWound", "Fire wounds", "% per second at fire 100%", Kind.Number, 0.1f, 0f, 20f);
             Add(DC, "Health", "DamageControlTeams/WorkInjuries", "Injuries at work", "teams get hurt in a burning or flooded section", Kind.Bool, 0, 0, 0);
             Add(DC, "Health", "DamageControlTeams/WorkInjuryChance", "Injury chance", "× chance", Kind.Number, 0.1f, 0f, 10f);
-            Add(DC, "Health", "DamageControlTeams/WorkInjuryPower", "Injury strength", "× 10% of full health", Kind.Number, 0.1f, 0f, 10f);
+            Add(DC, "Health", "DamageControlTeams/WorkInjuryPower", "Injury strength", "% of full health", Kind.Number, 1f, 0f, 100f);
             Add(DC, "Weapon hits", "DamageControlTeams/WoundsAnyIntegrity", "Wounds at any hull integrity", "not only under 50%", Kind.Bool, 0, 0, 0);
             Add(DC, "Weapon hits", "DamageControlTeams/WoundChance", "Wound chance", "× chance", Kind.Number, 0.1f, 0f, 10f);
             Add(DC, "Weapon hits", "DamageControlTeams/HitWound", "Wound strength", "× warhead power", Kind.Number, 0.1f, 0f, 20f);
@@ -213,7 +214,7 @@ namespace AlternativeDamageModel
             Add(M, "Magazine explosion", "FireAndFlooding/MagazineExplosion", "Fire could set off magazines", "fire over 50% · magazines with integrity left", Kind.Bool, 0, 0, 0);
             Add(M, "Magazine explosion", "FireAndFlooding/MagazineFireDisabled", "Fire could set off disabled magazines", "the same for those with integrity gone", Kind.Bool, 0, 0, 0);
             Add(M, "Magazine explosion", "FireAndFlooding/MagazineHitDisabled", "Hits could set off disabled magazines", "a new roll at every next hit or blast", Kind.Bool, 0, 0, 0);
-            Add(M, "Magazine explosion", "FireAndFlooding/MagazineExplosionChance", "Magazine explosion chance", "× the module's probability · 1 = game", Kind.Number, 0.1f, 0f, 2f);
+            Add(M, "Magazine explosion", "FireAndFlooding/MagazineExplosionChance", "Magazine explosion chance", "× the chance · hits and fire · 1 = game", Kind.Number, 0.1f, 0f, 2f);
             Add(M, "Magazine blast", "FireAndFlooding/MagazineBlastByAmmo", "Magazine blast by ammunition", "6 × √ of the charges left; fire by power; empty = no blast", Kind.Bool, 0, 0, 0);
             Add(M, "Magazine blast", "FireAndFlooding/MagazineBlastPower", "Magazine blast power", "× the power of the explosion · a built-in 0.4 stays · 2.5 = without it", Kind.Number, 0.1f, 0f, 5f);
             Add(M, "Magazine blast", "FireAndFlooding/SecondaryBlastSize", "Secondary blast size", "by the power of the blast; hurts the neighbours", Kind.Bool, 0, 0, 0);

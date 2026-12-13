@@ -126,7 +126,7 @@ namespace AlternativeDamageModel
             return panel;
         }
 
-        /// <summary>The flooding plan under the list / trim card, in the screen's top panel (above everything), until the mouse leaves both.</summary>
+        /// <summary>The flooding plan by the list / trim card, in the screen's top panel (above everything), until the mouse leaves both. Since 2.4.0 it tries the space under the card first; above the card stays as the fallback.</summary>
         static void ShowSchem(Extras x)
         {
             try
@@ -140,27 +140,44 @@ namespace AlternativeDamageModel
                 if (w < 10f) w = 252f;
                 if (h < 10f) h = 150f;
                 var at = x.ListCard.TranslatePoint(new Point(0f, 0f), x.SchemPanel);
-                // above the card, 5 px clear of it, centred on it
                 float left = Math.Max(0f, at.X + x.ListCard.ActualWidth / 2f - w / 2f), top = Math.Max(0f, at.Y - SchGap - h);
+                // 2.4.0: the plan tries the space UNDER the card first (5 px clear of it, centred on it); above the card stays as the fallback:
+                // only when the panel hosting the plan clips its children (ClipToBounds) and the plan does not fit under (something would be cut off)
+                var fePanel = x.SchemPanel as FrameworkElement;
+                bool clips = false;
+                try { clips = fePanel != null && fePanel.ClipToBounds; } catch { }
+                float hostH = fePanel != null ? fePanel.ActualHeight : 0f;
+                float under = at.Y + x.ListCard.ActualHeight + SchGap;   // the plan's top edge under the card
+                bool fitsUnder = !clips || (hostH > 10f && under + h <= hostH);
                 var grid = x.SchemPanel as Grid;
                 if (grid != null)
                 {
-                    // anchored by its bottom edge: the height need not be known (a measured one came out too big)
-                    float panelH = grid.ActualHeight;
                     root.HorizontalAlignment = HorizontalAlignment.Left;
-                    if (panelH > 10f)
+                    if (fitsUnder)
                     {
-                        root.VerticalAlignment = VerticalAlignment.Bottom;
-                        root.Margin = new Thickness(left, 0f, 0f, Math.Max(0f, panelH - at.Y + SchGap));
+                        // under the card, anchored by its top edge: the height need not be known (a measured one came out too big)
+                        root.VerticalAlignment = VerticalAlignment.Top;
+                        root.Margin = new Thickness(left, under, 0f, 0f);
                     }
                     else
                     {
-                        root.VerticalAlignment = VerticalAlignment.Top;
-                        root.Margin = new Thickness(left, top, 0f, 0f);
+                        // above the card, anchored by its bottom edge: the height need not be known (a measured one came out too big)
+                        float panelH = grid.ActualHeight;
+                        if (panelH > 10f)
+                        {
+                            root.VerticalAlignment = VerticalAlignment.Bottom;
+                            root.Margin = new Thickness(left, 0f, 0f, Math.Max(0f, panelH - at.Y + SchGap));
+                        }
+                        else
+                        {
+                            root.VerticalAlignment = VerticalAlignment.Top;
+                            root.Margin = new Thickness(left, top, 0f, 0f);
+                        }
                     }
                     Grid.SetRow(root, 0); Grid.SetColumn(root, 0);
                     Grid.SetRowSpan(root, Math.Max(1, grid.RowDefinitions.Count)); Grid.SetColumnSpan(root, Math.Max(1, grid.ColumnDefinitions.Count));
                 }
+                else if (fitsUnder) { Canvas.SetLeft(root, left); Canvas.SetTop(root, under); }
                 else { Canvas.SetLeft(root, left); Canvas.SetTop(root, top); }
                 Panel.SetZIndex(root, 30000);
                 x.SchemPanel.Children.Add(root);

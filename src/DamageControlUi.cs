@@ -97,7 +97,7 @@ namespace AlternativeDamageModel
 
         static void OnViewVisible(object sender, DependencyPropertyChangedEventArgs e)
         {
-            try { if (e.NewValue is bool && (bool)e.NewValue) Kick(); } catch { }
+            try { if (e.NewValue is bool && (bool)e.NewValue) { Kick(); TipRearm("the tab is shown again"); } } catch { }
         }
 
         static void OnViewContext(object sender, DependencyPropertyChangedEventArgs e) { Kick(); }
@@ -351,11 +351,13 @@ namespace AlternativeDamageModel
                     }
                     return;
                 }
+                TipRearm("the view is (re)discovered");   // the containers may have been re-made: no tooltip state left from the old ones
             }
             if (!Valid(st)) { st.Ok = false; return; }
 
             st.Now = now;
             Update(comp, st);
+            try { SysTipsPass(st); SysTipTick(); } catch (Exception e) { Trace("system tips: " + e.Message); }   // the tooltips of the system rows: put in advance, the hovered one rebuilt four times a second
         }
 
         // ------------------------------------------------------------ finding the elements
@@ -681,6 +683,16 @@ namespace AlternativeDamageModel
 
         static bool Attached(TextBlock tb) { return tb == null || Parent(tb) != null; }
 
+        /// <summary>Whether e still hangs below root in the visual tree (up to 100 levels): when the game re-makes the tab's
+        /// content, an old section list can survive as a detached subtree whose Parent is not null - tooltips put on its rows
+        /// are lost on the live list, so every tick the lists are checked and a dead one re-triggers the discovery.</summary>
+        static bool BelowView(DependencyObject root, DependencyObject e)
+        {
+            int n = 0;
+            for (var p = e; p != null && n < 100; p = Parent(p), n++) if (Same(p, root)) return true;
+            return false;
+        }
+
         static bool Valid(ViewState st)
         {
             if (st.Priority != null && (Parent(st.Priority) == null || st.PriorityHost == null || Parent(st.PriorityHost) == null))
@@ -694,6 +706,7 @@ namespace AlternativeDamageModel
             foreach (var c in st.Cols)
             {
                 if (!Attached(c.Teams) || !Attached(c.Header)) return false;
+                if (c.List != null && !BelowView(st.View, c.List)) return false;   // the game re-made the tab: the old list lives as a detached subtree, its rows would get the tooltips instead of the live ones
                 if (!Attached(c.Flood)) { c.Flood = null; c.FloodSig = null; }
                 if (!Attached(c.Fire)) { c.Fire = null; c.FireSig = null; }
                 try

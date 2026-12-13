@@ -822,3 +822,11 @@
 822|la superstructure est au-dessus de la mer
 823|Puissance d'explosion des soutes
 824|× la puissance de l'explosion · un 0,4 intégré reste · 2.5 = sans lui
+825|Vitesse à laquelle un feu ronge la coque de sa section (intégrité de ses deux compartiments). 1.0 = comme dans le jeu. Les dégâts aux systèmes de la section sont réglés par « Dégâts du feu aux systèmes ».
+826|Dégâts qu'un feu inflige aux systèmes de sa section (armes, capteurs, moteurs, soutes) à chaque vérification du feu. 1.0 = comme dans le jeu. 0.5 = la moitié (les systèmes restent opérationnels plus longtemps), 2.0 = le double. Les dégâts à la coque de la section sont « Dégâts du feu à la coque ».
+827|Chance d'explosion de soute : combien de fois la probabilité d'explosion du module (80 %, une soute d'armement 50 %) est multipliée lors du tirage pour une soute. 1.0 = comme dans le jeu, 0 = jamais, 2.0 = deux fois plus probable. Le même multiplicateur s'applique à la chance qu'un grand incendie fasse exploser les soutes de sa section (feu 0,5–1 % + coque 0–1 % toutes les 10 s). La majoration de difficulté du jeu et sa division par deux de la chance après chaque explosion du navire restent.
+828|Dégâts du feu aux systèmes
+829|× la chance · impacts et feu · 1 = jeu
+830|Blessures au travail : une équipe qui travaille dans une section (même pour éteindre l'incendie) peut se blesser. La chance par minute est la somme de : 20 % à feu 100 % (moins si plus faible), 5 % à eau 100 % dans la section (moins si moins), 5 % si une voie d'eau fuit dans la section, 5 % tant que le moteur du navire est hors service, multipliée par Chance de blessure. Une équipe blessée perd Force de blessure % de sa santé totale et ne fait que perdre de la santé, sans être assommée : elle travaille moins bien et meurt à 0. Seulement avec Santé des équipes.
+831|Force d'une blessure au travail, en % de la santé totale de l'équipe (10 = la force qu'avait le mod avant, 5 = la valeur par défaut du profil Advanced). Voir Blessures au travail.
+832|% de la santé totale

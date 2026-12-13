@@ -822,3 +822,11 @@
 822|la superestructura está sobre el mar
 823|Potencia de explosión de los pañoles
 824|× la potencia de la explosión · un 0,4 integrado sigue · 2.5 = sin él
+825|Con qué rapidez un fuego devora el casco de su sección (integridad de sus dos compartimentos). 1.0 = como en el juego. El daño a los sistemas de la sección lo fija «Daño del fuego a los sistemas».
+826|Cuánto daño hace un fuego a los sistemas de su sección (armas, sensores, motores, pañoles) en cada comprobación del fuego. 1.0 = como en el juego. 0.5 = la mitad (los sistemas siguen funcionando más tiempo), 2.0 = el doble. El daño al casco de la sección es «Daño del fuego al casco».
+827|Probabilidad de explosión del pañol: cuántas veces se multiplica la probabilidad de explosión del módulo (80 %, un pañol de armas 50 %) cuando se tira por un pañol. 1.0 = como en el juego, 0 = nunca, 2.0 = el doble de probable. El mismo multiplicador se aplica a la probabilidad de que un gran fuego haga explotar los pañoles de su sección (fuego 0,5–1 % + casco 0–1 % cada 10 s). El ajuste de dificultad del juego y su reducción a la mitad de la probabilidad tras cada explosión en el buque se mantienen.
+828|Daño del fuego a los sistemas
+829|× la probabilidad · impactos y fuego · 1 = juego
+830|Lesiones en el trabajo: un equipo que trabaja en una sección (también apagando el fuego) puede lesionarse. La probabilidad por minuto es la suma de: 20 % con fuego al 100 % (menos con menos fuego), 5 % con agua al 100 % en la sección (menos con menos agua), 5 % si hay una vía de agua en la sección, 5 % mientras el motor del buque esté fuera de servicio, multiplicada por Probabilidad de lesión. Un equipo lesionado pierde un % de su salud total igual a Fuerza de lesión y solo pierde salud, sin aturdimiento: trabaja peor y muere al llegar a 0. Solo con Salud de los equipos.
+831|Fuerza de una lesión en el trabajo, en % de la salud total del equipo (10 = la fuerza que tenía el mod antes, 5 = el valor por defecto del perfil Advanced). Véase Lesiones en el trabajo.
+832|% de la salud total

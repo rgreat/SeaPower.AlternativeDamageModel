@@ -822,3 +822,11 @@
 822|der Aufbau liegt über dem Meer
 823|Kraft der Munitionsexplosion
 824|× die Kraft der Explosion · ein eingebautes 0,4 bleibt · 2.5 = ohne es
+825|Wie schnell ein Brand den Rumpf seines Abschnitts zerfrisst (Integrität beider Abteile). 1.0 = wie im Spiel. Der Schaden an den Systemen des Abschnitts wird durch „Brandschaden an den Systemen“ eingestellt.
+826|Wie viel Schaden ein Feuer bei jeder Feuerprüfung den Systemen seines Abschnitts zufügt (Waffen, Sensoren, Antriebe, Munitionskammern). 1.0 = wie im Spiel. 0.5 = die Hälfte (die Systeme bleiben länger einsatzbereit), 2.0 = doppelt. Der Schaden am Rumpf des Abschnitts ist „Brandschaden am Rumpf“.
+827|Explosionschance der Munitionskammer: wie oft die Explosionswahrscheinlichkeit des Moduls (80 %, eine Munitionskammer der Waffen 50 %) multipliziert wird, wenn über eine Munitionskammer gewürfelt wird. 1.0 = wie im Spiel, 0 = nie, 2.0 = doppelt so wahrscheinlich. Derselbe Multiplikator gilt für die Chance, dass ein großes Feuer die Munitionskammern seines Abschnitts zur Explosion bringt (Feuer 0,5–1 % + Rumpf 0–1 % pro 10 s). Der Schwierigkeitszuschlag des Spiels und seine Halbierung der Chance nach jeder Explosion an Bord bleiben erhalten.
+828|Brandschaden an den Systemen
+829|× die Chance · Treffer und Feuer · 1 = Spiel
+830|Arbeitsverletzungen: Ein Trupp, der in einer Sektion arbeitet (auch beim Löschen), kann sich verletzen. Die Chance pro Minute ist die Summe aus: 20 % bei Feuer 100 % (weniger bei schwächerem), 5 % bei Wasser 100 % in der Sektion (weniger bei weniger), 5 % bei einem Leck in der Sektion, 5 % solange die Maschine des Schiffes ausgefallen ist – mal Verletzungschance. Ein verletzter Trupp verliert Verletzungsstärke % seiner vollen Gesundheit und verliert nur Gesundheit, ohne Benommenheit: Er arbeitet schwächer, bei 0 stirbt er. Nur mit Trupp-Gesundheit.
+831|Stärke einer Arbeitsverletzung, in % der vollen Gesundheit des Trupps (10 = die frühere Stärke des Mods, 5 = der Standard des Profils Advanced). Siehe Arbeitsverletzungen.
+832|% der vollen Gesundheit

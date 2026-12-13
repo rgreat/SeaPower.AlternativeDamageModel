@@ -18,8 +18,9 @@ namespace AlternativeDamageModel
     ///     FullFloodFireDecay % of the maximum a second, and a fire at the limit stops growing.
     ///  4. Magazines (see Magazines): in a section whose fire is over 50% one roll per section sets off a random number of the magazines with integrity left
     ///     (MagazineExplosion, "Fire could set off magazines") and / or of the disabled ones, integrity 0 and not exploded (MagazineFireDisabled): the chance is
-    ///     0.5% (fire 50%) .. 1% (fire 100%) per 10 s, plus 0 .. 1% by the destruction of the section's hull (the mean of its two sides, 0 intact .. 75% destroyed = the full 1%).
-    ///     A hit on a disabled magazine rolls the game's own explosion check again (MagazineHitDisabled, HitOnDisabled); the game's rolls are scaled by MagazineExplosionChance.
+    ///     0.5% (fire 50%) .. 1% (fire 100%) per 10 s, plus 0 .. 1% by the destruction of the section's hull (the mean of its two sides, 0 intact .. 75% destroyed = the full 1%),
+    ///     all of it x MagazineExplosionChance.
+    ///     A hit on a disabled magazine rolls the game's own explosion check again (MagazineHitDisabled, HitOnDisabled); the game's rolls are scaled by MagazineExplosionChance too.
     ///     The explosion is the game's own secondary explosion (BaseSystem.Destroy, then ExplodeSystem; made immediate).
     /// </summary>
     static class SectionEffects
@@ -38,7 +39,7 @@ namespace AlternativeDamageModel
         public static bool MagazineBlast;        // [FireAndFlooding] MagazineExplosion: "Fire could set off magazines" (integrity left)
         public static bool FireDisabled;         // [FireAndFlooding] MagazineFireDisabled: "Fire could set off disabled magazines" (integrity 0, not exploded)
         public static bool HitDisabled;          // [FireAndFlooding] MagazineHitDisabled: "Hits could set off disabled magazines"
-        public static float ChanceMult = 1f;     // [FireAndFlooding] MagazineExplosionChance: x the module's explosion probability, for the game's rolls and ours
+        public static float ChanceMult = 1f;     // [FireAndFlooding] MagazineExplosionChance: x the module's explosion probability, for the game's rolls, ours and the fire roll
         public static float NeighbourShare = 1f; // [FireAndFlooding] BlastNeighbourDamage / 100: the share of the blast damage of a magazine that the compartments and systems other than the hit one get (on top of the game's 0.6-0.9)
         public static float BlastMult = 1f;      // [FireAndFlooding] MagazineBlastPower: x the power of a magazine explosion, applied after all the calculations (by the ammo left, or the module's own power)
         static bool MagAny { get { return MagazineBlast || FireDisabled || HitDisabled; } }
@@ -302,7 +303,8 @@ namespace AlternativeDamageModel
 
         /// <summary>
         /// Postfix of Compartments.CheckFire (the game's own fire cycle of a ship, every FireCheckTime = 10 s): in every section whose fire is over BlastFire one roll sets off
-        /// a random number of its magazines that have integrity left (MagazineBlast) and / or of the disabled ones (FireDisabled). The chance is given per 10 s and is scaled to the time since the last check.
+        /// a random number of its magazines that have integrity left (MagazineBlast) and / or of the disabled ones (FireDisabled). The chance is given per 10 s, scaled to the
+        /// time since the last check and by MagazineExplosionChance.
         /// </summary>
         public static void FireCheck(object comp)
         {
@@ -360,7 +362,9 @@ namespace AlternativeDamageModel
             }
             if (cand == null) return;
             float hull = 1f - Math.Max(0f, Math.Min(100f, (F(_pIntPct.GetValue(portFc, null)) + F(_pIntPct.GetValue(starFc, null))) * 0.5f)) / 100f;
-            float per10 = BlastChanceMin + (BlastChanceMax - BlastChanceMin) * Math.Min(1f, (fire - BlastFire) / (1f - BlastFire)) + BlastChanceHull * Math.Min(1f, hull / BlastHull);
+            float firePart = BlastChanceMin + (BlastChanceMax - BlastChanceMin) * Math.Min(1f, (fire - BlastFire) / (1f - BlastFire));
+            float hullPart = BlastChanceHull * Math.Min(1f, hull / BlastHull);
+            float per10 = (firePart + hullPart) * ChanceMult;   // the same multiplier as the game's roll at a hit (Magazine explosion chance)
             float p = 1f - (float)Math.Pow(1.0 - per10, dt / 10f);   // the chance for the time since the last check
             if (Rnd.NextDouble() >= p) return;
             if (MagazineByAmmo) cand.RemoveAll(m => AmmoLeft(m) <= 0f);   // the empty ones have nothing to blow up
@@ -381,7 +385,7 @@ namespace AlternativeDamageModel
                     if (!disabled) _mDestroy.Invoke(b, null);
                     _fExpStart.SetValue(b, now + 0.001);   // at once, like the game's own roll (ExplodeDelay)
                     Announce(b, section, disabled ? "fire, a disabled magazine" : "fire", fire, portFc, starFc, k + 1, take, ". Roll: " + (p * 100f).ToString("0.##") + "% for the " + dt.ToString("0.0#") + " s since the last check (" + (per10 * 100f).ToString("0.##") + "% per 10 s: fire part " +
-                        ((BlastChanceMin + (BlastChanceMax - BlastChanceMin) * Math.Min(1f, (fire - BlastFire) / (1f - BlastFire))) * 100f).ToString("0.##") + "%, hull part " + (BlastChanceHull * Math.Min(1f, hull / BlastHull) * 100f).ToString("0.##") + "%), " + cand.Count + " magazines at risk in the section");
+                        (firePart * 100f).ToString("0.##") + "%, hull part " + (hullPart * 100f).ToString("0.##") + "%" + (ChanceMult != 1f ? ", x " + ChanceMult.ToString("0.##") + " by the magazine chance" : "") + "), " + cand.Count + " magazines at risk in the section");
                 }
                 catch (Exception e) { Trace("SectionEffects.SectionRoll: " + e.Message); }
             }

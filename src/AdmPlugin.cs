@@ -60,10 +60,10 @@ namespace AlternativeDamageModel
         // settings, cached for the hooks (updated on SettingChanged)
         static float _mWar = 2f, _mCiv = 2f, _mSub = 1f, _shellVuln = 1f, _fireVuln = 1f, _floodVuln = 1f;
         static bool _teamBlocksSpread = true;
-        static float _fireGrowLimit = 0.5f, _flameUp = 1f, _extinguish = 1f, _floodSpeed = 1f, _pumpOut = 1f, _fireHull = 1f, _sysRepair = 2f, _hullRepair = 1f;
+        static float _fireGrowLimit = 0.5f, _flameUp = 1f, _extinguish = 1f, _floodSpeed = 1f, _pumpOut = 1f, _fireHull = 1f, _fireSystem = 1f, _sysRepair = 2f, _hullRepair = 1f;
         ConfigEntry<Factor> _collisionEntry, _collisionMinEntry, _brakingEntry, _bowEntry, _gripPressEntry, _floodEntry, _waterEntry;
         ConfigEntry<bool> _collAiEntry, _collOnEntry, _pushEntry, _ownHeliEntry;
-        ConfigEntry<Factor> _fireGrowLimitEntry, _flameUpEntry, _extinguishEntry, _floodSpeedEntry, _pumpOutEntry, _sysRepairEntry, _hullRepairEntry, _subFireEntry, _counterRateEntry, _counterLimitEntry, _leakPumpEntry, _fireHullEntry;
+        ConfigEntry<Factor> _fireGrowLimitEntry, _flameUpEntry, _extinguishEntry, _floodSpeedEntry, _pumpOutEntry, _sysRepairEntry, _hullRepairEntry, _subFireEntry, _counterRateEntry, _counterLimitEntry, _leakPumpEntry, _fireHullEntry, _fireSystemEntry;
         ConfigEntry<bool> _workInjEntry; ConfigEntry<Factor> _workChanceEntry, _workPowerEntry;
         ConfigEntry<Factor> _smallBoostEntry, _blockedFireEntry, _gunFireEntry, _reserveChanceEntry, _teamEffEntry, _transferSpeedEntry, _musterEntry, _healthEntry, _regenEntry, _fireWoundEntry, _hitWoundEntry, _stunEntry, _stunSpreadEntry, _stunChanceEntry, _woundChanceEntry, _fatigueEntry, _exhaustEntry, _speedRestedEntry, _speedTiredEntry, _speedExhaustEntry, _fatigueRecoverEntry, _listLimitEntry, _trimLimitEntry, _trimLengthEntry, _levelLimitEntry, _deckFloodSpeedEntry, _deckFloodDelayEntry, _wreckDragEntry, _imbalanceEntry;
         ConfigEntry<string> _profileEntry;
@@ -386,6 +386,7 @@ namespace AlternativeDamageModel
                 "A magazine switched off earlier also gets its roll as its integrity runs out. The game rolls only once.");
             _magChanceEntry = Pcfg.Bind("FireAndFlooding", "MagazineExplosionChance", new Factor(0.5f),
                 "Magazine explosion chance: how many times the module's explosion probability (80%, a weapon magazine 50%) is multiplied when a magazine is rolled. 1.0 = as in the game, 0 = never, 2.0 = twice as likely. " +
+                "The same multiplier is applied to the chance that a big fire sets off the magazines of its section (fire 0.5-1% + hull 0-1% per 10 s). " +
                 "The game's difficulty offset and its halving of the chance after every explosion on the ship stay.");
             _magBlastPowerEntry = Pcfg.Bind("FireAndFlooding", "MagazineBlastPower", new Factor(1f),
                 "Magazine blast power: a multiplier on the total power of a magazine explosion after all the calculations (the one by the ammunition left, or the module's own power when MagazineBlastByAmmo is off). " +
@@ -438,7 +439,10 @@ namespace AlternativeDamageModel
                 "The growth rate of a burning section is held at this. 0 = off (as in the game).");
             _fireHullEntry = Pcfg.Bind("FireAndFlooding", "FireHullDamageSpeed", new Factor(1f),
                 "How fast a fire eats the hull of its section (integrity of both its compartments). 1.0 = as in the game. " +
-                "Damage to the systems in the section is not changed.");
+                "The damage to the systems of the section is set by \"Fire damage to the systems\".");
+            _fireSystemEntry = Pcfg.Bind("FireAndFlooding", "FireSystemDamage", new Factor(1f),
+                "How much damage a fire does to the systems of its section (weapons, sensors, engines, magazines) at every fire check. " +
+                "1.0 = as in the game. 0.5 = half (the systems stay working longer), 2.0 = twice. The damage to the hull of the section is \"Fire damage to the hull\".");
             _noEngineEntry = Pcfg.Bind("Systems", "NoEngineTeamEffectiveness", new Factor(50f),
                 "Damage control efficiency while the ship's engine (the Engine module in use, not the propulsion) is out of order: the teams' effectiveness in % (fires, leaks, water, hull; repair of systems is not " +
                 "affected). Shown in the teams' hints and in the Forecast line of the Damage Control tab. 100 = off.");
@@ -528,7 +532,7 @@ namespace AlternativeDamageModel
                 "Damage control teams of a submarine by displacement: tons=teams.");
             _civTeamsEntry = Pcfg.Bind("DamageControlTeams", "CivilianTeams", "0=1, 20000=2",
                 "Damage control teams of a civilian ship by displacement: tons=teams.");
-            _teamEffEntry = Pcfg.Bind("DamageControlTeams", "DCTeamEffectiveness", new Factor(0.5f),
+            _teamEffEntry = Pcfg.Bind("DamageControlTeams", "DCTeamEffectiveness", new Factor(1f),
                 "How much one team gets done (plugging, fire fighting, pumping, hull and system repairs) compared with the game. 1.0 = as in the game.");
             _transferSpeedEntry = Pcfg.Bind("DamageControlTeams", "TransferSpeed", new Factor(50f),
                 "How fast a team walks through the ship, metres per minute (the reserve is in the middle). A transfer = MusterTime + " +
@@ -560,12 +564,12 @@ namespace AlternativeDamageModel
             _workInjEntry = Pcfg.Bind("DamageControlTeams", "WorkInjuries", true,
                 "Injuries at work: a team working in a section (also one that puts the fire out) may be hurt. The chance a minute is the sum of: 20% at fire 100% (less at a lower level), " +
                 "5% at water 100% in the section (less at a lower level), 5% when a hole leaks in the section, 5% while the ship's engine is out of order - times Injury chance. " +
-                "A hurt team loses 10% of its full health (times Injury strength) and only loses health, no concussion: it works weaker, dies at 0. " +
+                "A hurt team loses Injury strength % of its full health and only loses health, no concussion: it works weaker, dies at 0. " +
                 "Works with Team health only.");
             _workChanceEntry = Pcfg.Bind("DamageControlTeams", "WorkInjuryChance", new Factor(1f),
                 "Multiplier of the chance of an injury at work (0 = no injuries). See Injuries at work.");
-            _workPowerEntry = Pcfg.Bind("DamageControlTeams", "WorkInjuryPower", new Factor(1f),
-                "Multiplier of the strength of an injury at work: 1 = 10% of the team's full health. See Injuries at work.");
+            _workPowerEntry = Pcfg.Bind("DamageControlTeams", "WorkInjuryPower", new Factor(10f),
+                "Strength of an injury at work, in % of the team's full health (10 = the strength the mod had before, 5 = the Advanced profile's default). See Injuries at work.");
             _hitWoundEntry = Pcfg.Bind("DamageControlTeams", "HitWound", new Factor(1f),
                 "Multiplier of the strength of a wound: at most the warhead power of the ammunition (0..196, half of the game's ammunition under 25) x this, " +
                 "in points of the team's health (1..100 by displacement). A wounded team walks to the reserve.");
@@ -969,6 +973,7 @@ namespace AlternativeDamageModel
             SpeedEffect.MaxPlugKnots = Math.Max(0f, _maxPlugEntry.Value.V);
             DcControl.CounterLimit = Math.Max(0f, _counterLimitEntry.Value.V);
             _fireHull = Math.Max(0f, _fireHullEntry.Value.V);
+            _fireSystem = Math.Max(0f, _fireSystemEntry.Value.V);
             _fireSpread = Clamp(_fireSpreadEntry.Value.V, 0f, 100f);
             _unattended = _unattendedEntry.Value;
             _unattendedTime = Math.Max(0f, _unattendedTimeEntry.Value.V);
@@ -1045,7 +1050,7 @@ namespace AlternativeDamageModel
 
             Trace("teams: health " + (DcTeams.HealthOn ? "on x" + F(DcTeams.HealthMul) : "off") + ", any integrity " + DcTeams.AnyIntegrity + ", reserve hits " + DcTeams.ReserveHits + ", wound chance " + F(DcTeams.WoundChance) + ", fire wound " + F(DcTeams.FireWound));
             Trace("settings: detailed view " + (_uiOn ? "on" : "off") + ", damage model " + (_admOn ? "on" : "off") + ", warships " + F(_mWar) + ", civilian " + F(_mCiv) + ", submarines " + F(_mSub) + ", perShip " + map.Count +
-                  ", shellVuln " + F(_shellVuln) + ", fireVuln " + F(_fireVuln) + ", floodVuln " + F(_floodVuln) + ", collisions " + (Collisions.DamageOn ? "on " : "off ") + F(Collisions.Strength) + " (slowest " + F(Collisions.MinSpeed) + " kn), braking " + F(Collisions.Braking) + (Collisions.AIShips ? "" : " (not AI ships)") + ", bow " + F(Collisions.BowStrength) + (Collisions.PushApart ? ", push apart" : "") + (OwnHelicopters.On ? ", own helicopters ignored" : ""));
+                  ", shellVuln " + F(_shellVuln) + ", fireVuln " + F(_fireVuln) + ", fire system " + F(_fireSystem) + ", floodVuln " + F(_floodVuln) + ", collisions " + (Collisions.DamageOn ? "on " : "off ") + F(Collisions.Strength) + " (slowest " + F(Collisions.MinSpeed) + " kn), braking " + F(Collisions.Braking) + (Collisions.AIShips ? "" : " (not AI ships)") + ", bow " + F(Collisions.BowStrength) + (Collisions.PushApart ? ", push apart" : "") + (OwnHelicopters.On ? ", own helicopters ignored" : ""));
         }
 
         static float Pos(float v) { return v > 0.01f ? v : 0.01f; }
@@ -1478,6 +1483,7 @@ namespace AlternativeDamageModel
             var tFcx = asm.GetType("SeaPower.FloodingCompartment");
             if (tScx != null) Patch(harmony, tScx.GetMethod("OnFixedUpdate", all), null, null, "FlameUpTranspiler", "SystemCompartment.OnFixedUpdate", ref ok, ref failed);
             if (tScx != null) Patch(harmony, tScx.GetMethod("OnFixedUpdate", all), null, null, "FireHullTranspiler", "SystemCompartment.OnFixedUpdate (hull)", ref ok, ref failed);
+            if (tScx != null) Patch(harmony, tScx.GetMethod("UpdateFireDamage", all), null, null, "FireSystemTranspiler", "SystemCompartment.UpdateFireDamage (systems)", ref ok, ref failed);
             if (tFcx != null) Patch(harmony, tFcx.GetMethod("OnFixedUpdate", all), null, null, "FloodingSpeedTranspiler", "FloodingCompartment.OnFixedUpdate", ref ok, ref failed);
             if (tFcx != null) Patch(harmony, tFcx.GetMethod("OnFixedUpdate", all), null, null, "LeakTeamIndexTranspiler", "FloodingCompartment.OnFixedUpdate (unattended leak)", ref ok, ref failed);
             if (tComp != null)
@@ -2403,11 +2409,18 @@ namespace AlternativeDamageModel
         public static float SysRepairMul(float v) { return Model ? v * _sysRepair : v; }
         public static float HullRepairMul(float v) { return Model ? v * _hullRepair : v; }
         public static float FireHullMul(float v) { return Model ? v * _fireHull : v; }
+        public static float FireSystemMul(float v) { return Model ? v * _fireSystem : v; }
 
         // SystemCompartment.OnFixedUpdate: hull damage of a fire = Globals._shipFireCoefficient * FireSeverity * dt * _shipFireSpeedMultiplier
         static IEnumerable<CodeInstruction> FireHullTranspiler(IEnumerable<CodeInstruction> ins)
         {
             return MulAfter(ins, (l, i) => Field(l[i], "Globals", "_shipFireCoefficient"), "FireHullMul", 1, "FireHullDamageSpeed");
+        }
+
+        // SystemCompartment.UpdateFireDamage: damage to every system of the section = a random 0..4 x Globals._shipFireSpeedMultiplier
+        static IEnumerable<CodeInstruction> FireSystemTranspiler(IEnumerable<CodeInstruction> ins)
+        {
+            return MulAfter(ins, (l, i) => Field(l[i], "Globals", "_shipFireSpeedMultiplier"), "FireSystemMul", 1, "FireSystemDamage");
         }
 
         /// <summary>Inserts "call mul" after every instruction that matches; warns when the count is not the expected one.</summary>

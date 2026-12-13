@@ -1,6 +1,15 @@
 # Alternative Damage Model: сборка, проверка и выкладка в Steam Workshop
 
-> Preparing a release (version, change lists, README, translations, build, commit rules)? Read the Sea Power project doc `claude/release-howto.md` first (also: `claude/steam-workshop.md` for the Workshop ids and how to check what is published).
+> Preparing a release (version, change lists, README, translations, build, commit rules)? Read the Sea Power project doc `release-howto.md` first (also: `steam-workshop.md` for the Workshop ids and how to check what is published).
+
+## Steam Workshop
+
+- Предмет **Alternative Damage Model**, Workshop id **3816177478**:
+  https://steamcommunity.com/sharedfiles/filedetails/?id=3816177478 (в коллекции «Alternatives», 3830363828).
+- Опубликовано: версия **2.4.0** (обновлён 2026-12-12 15:08 UTC, содержимое 1 847 045 байт). Релиз
+  владельца 2026-12-12 — версии хаба и Workshop совпадают.
+- Проверка опубликованного — только скачиванием предмета с принудительно отключённым кэшем (правило и
+  механика — `steam-workshop.md`).
 
 ## 1. Структура проекта
 
