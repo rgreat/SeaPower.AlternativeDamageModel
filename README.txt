@@ -1,6 +1,8 @@
 Alternative Damage Model
 Version 2.4.0
 
+Source code (release repository): https://github.com/rgreat/SeaPower.AlternativeDamageModel
+
 Alternative Damage Model: a deeper, more realistic damage model for Sea Power. Fires, flooding, wounded damage control teams and a Damage Control interface that lets you fight for your ship.
 
 Requires RATS Keel or Anchor Chain
