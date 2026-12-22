@@ -42,9 +42,7 @@ Preconfigured:
 [h1]Compatibility[/h1]
 [list]
 [*]Supports Sea Power version 0.9.0 and newer.
-[*]Can be switched on/off in the game's Mods menu.
 [*]Special effects moved to Alternative Special Effects (install it; settings are taken over).
-[*]Settings also open from the main and pause menus (shared "Alternative Mods" entry).
 [*]Settings and your own profiles are kept in Sea Power_Data/StreamingAssets/user/AlternativeDamageControl.
 [/list]
 
